@@ -1,0 +1,758 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Modelo Migración Granel</title>
+<meta name="claude:search" content="Diagrama entidad-relación interactivo de tablas SAP Z (diccionario SE11), agrupadas por secciones del anteproyecto. Las entidades se arrastran sobre un lienzo con relaciones en notación pata de gallo, distinguiendo relaciones inferidas y confirmadas. Incluye diccionario de datos con mapeo de tipos ABAP a SAP HANA y DDL listo para copiar. Parecido a un modelador de datos o una vista ERD.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: technical model shown to Dev and DevOps in an RFP
+   IDEA a precision drafting board: entities as machined plates on an aluminium bed
+   PICTURE the live ER canvas, draggable tables, crow's-foot links, inferred links in orange dashes
+   COLOUR aluminium ground, black ink, orange #ff4f00 pointer for keys and inferred links
+   TYPE IBM Plex Sans 400-700 + IBM Plex Mono for field names and types
+   LAYOUT title row with section tabs; canvas full width; detail panel beside on laptop, below on phone; dictionary, relations, DDL bands */
+:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--ink:light-dark(#0d0d0e,#ecedef);--mut:light-dark(#5b5f66,#9aa0a8);--card:light-dark(#fff,#1d1f22);--line:light-dark(#c9ccd1,#33363b);--acc:#ff4f00;--hd:light-dark(#0d0d0e,#2a2d31);--std:light-dark(#f4f5f6,#191b1e);--dot:light-dark(#cfd2d6,#26292d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;background:var(--bg);color:var(--ink);font:15px/1.6 "IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(20px,3vw,40px);padding-inline:max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,4.4vw,46px);line-height:1.08;letter-spacing:-.015em;margin:0 0 8px;font-weight:600;text-wrap:balance}
+h2{font-size:22px;font-weight:600;letter-spacing:-.005em;margin:0 0 12px;line-height:1.25}
+p{margin:0 0 12px;max-width:70ch}
+.lead{color:var(--mut)}
+.mono{font-family:"IBM Plex Mono",ui-monospace,"SF Mono",Consolas,monospace}
+.top{display:flex;flex-wrap:wrap;gap:16px 32px;align-items:end;justify-content:space-between;border-top:4px solid var(--ink);padding-top:16px}
+.stats{display:flex;gap:28px;flex-wrap:wrap}
+.stat b{display:block;font-size:30px;font-weight:600;line-height:1;font-variant-numeric:tabular-nums}
+.stat span{font-size:13px;color:var(--mut)}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:20px 0 12px}
+button,.tab{font:500 14px "IBM Plex Sans",system-ui,sans-serif;min-height:40px;padding:0 14px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:6px;cursor:pointer}
+button:hover,.tab:hover{border-color:var(--ink)}
+button:focus-visible,.tab:focus-visible,.ent:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.tab[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.sp{flex:1}
+label.ck{display:flex;gap:6px;align-items:center;font-size:14px;min-height:40px}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:16px}
+@media(max-width:900px){.stage{grid-template-columns:minmax(0,1fr)}}
+.view{position:relative;height:clamp(420px,62vh,640px);overflow:auto;border:1px solid var(--line);border-radius:8px;background:var(--bg) radial-gradient(var(--dot) 1px,transparent 1.2px) 0 0/20px 20px;touch-action:pan-x pan-y}
+.board{position:relative;width:2540px;height:3220px;transform-origin:0 0}
+.board svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.zone{position:absolute;border:1.5px dashed var(--line);border-radius:10px}
+.zone>span{position:absolute;top:-12px;left:14px;background:var(--bg);padding:0 8px;font-weight:700;font-size:14px}
+.ent{position:absolute;width:300px;background:var(--card);border:1.5px solid var(--ink);border-radius:6px;box-shadow:0 2px 0 var(--line);cursor:grab;user-select:none;touch-action:none}
+.ent.sel{border-color:var(--acc);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 30%,transparent)}
+.ent.std{background:var(--std);border-style:dashed;border-color:var(--mut);width:230px}
+.ent header{background:var(--hd);color:#fff;padding:8px 12px;border-radius:4px 4px 0 0}
+.ent.std header{background:transparent;color:var(--ink);border-bottom:1px dashed var(--mut)}
+.ent header b{font-family:"IBM Plex Mono",monospace;font-size:14.5px;font-weight:600;display:block;letter-spacing:.01em}
+.ent header small{font-size:13px;opacity:.8}
+.row{display:grid;grid-template-columns:20px minmax(0,1fr) auto;gap:6px;align-items:center;padding:0 12px;height:28px;font:500 13px "IBM Plex Mono",monospace;border-top:1px solid var(--line)}
+.row:first-of-type{border-top:0}
+.row .k{color:var(--acc);font-weight:700;font-size:12px}
+.row .t{color:var(--mut);white-space:nowrap;font-weight:400;font-size:12px}
+.row.inc{background:repeating-linear-gradient(135deg,transparent 0 6px,color-mix(in srgb,var(--acc) 10%,transparent) 6px 12px)}
+.row.more{color:var(--mut);font-family:"IBM Plex Sans",system-ui,sans-serif}
+.links path{fill:none;stroke-width:1.8}
+.links .inf{stroke:var(--acc);stroke-dasharray:6 4}
+.links .ok{stroke:var(--ink)}
+.links text{font:500 12px "IBM Plex Sans",system-ui,sans-serif;fill:var(--mut);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+.side{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px;align-self:start;max-height:clamp(420px,62vh,640px);overflow:auto}
+.side h3{font:600 18px "IBM Plex Mono",monospace;margin:0}
+.side .d{color:var(--mut);font-size:14px;margin:0 0 12px}
+.side dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;font-size:14px;margin:0 0 12px}
+.side dt{color:var(--mut)}
+.side dd{margin:0}
+.note{border-left:3px solid var(--acc);padding:6px 10px;font-size:14px;margin:8px 0;background:color-mix(in srgb,var(--acc) 7%,transparent)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 20px;font-size:13px;color:var(--mut);margin-top:10px}
+.legend i{display:inline-block;width:28px;height:0;border-top:2px solid var(--ink);vertical-align:middle;margin-right:6px}
+.legend i.inf{border-top:2px dashed var(--acc)}
+.legend i.std{border:1.5px dashed var(--mut);height:12px;width:18px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th{text-align:left;font-weight:500;color:var(--mut);border-bottom:2px solid var(--ink);padding:8px;white-space:nowrap}
+td{border-bottom:1px solid var(--line);padding:8px;vertical-align:top}
+td.n{text-align:right;font-variant-numeric:tabular-nums}
+td.m{font-family:"IBM Plex Mono",monospace;white-space:nowrap}
+.pill{display:inline-block;font-size:12px;padding:1px 8px;border-radius:99px;border:1px solid currentColor;white-space:nowrap}
+.pill.inf{color:var(--acc)}
+.pill.ok{color:var(--ink)}
+.pill.pend{color:var(--mut)}
+pre{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px;font:13px/1.6 "IBM Plex Mono",monospace;overflow-x:auto;margin:0}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px}
+@media(max-width:900px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.hdr{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.hdr h2{margin:0}
+ul.pend{margin:0;padding-left:20px}
+ul.pend li{margin-bottom:8px}
+footer{font-size:13px;color:var(--mut)}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:2px 0;white-space:normal}.stack td::before{content:attr(data-l);color:var(--mut);font-family:"IBM Plex Sans",system-ui,sans-serif}}
+@media(prefers-reduced-motion:no-preference){.ent{transition:box-shadow .15s,border-color .15s}}
+</style>
+</head>
+<body>
+<section class="band">
+<div class="wrap">
+<div class="top">
+<div>
+<h1 id="ttl">Modelo Migración Granel</h1>
+<p class="lead" id="sub">Tablas Z existentes en SAP, reutilizadas y sincronizadas a SAP HANA. Se arma por secciones a medida que llegan las tablas.</p>
+</div>
+<div class="stats" id="stats"></div>
+</div>
+<div class="bar" role="toolbar" aria-label="Controles del diagrama">
+<div id="tabs" style="display:flex;gap:8px;flex-wrap:wrap"></div>
+<span class="sp"></span>
+<label class="ck"><input type="checkbox" id="showStd" checked> Tablas SAP estándar</label>
+<button id="zo" aria-label="Alejar">−</button><button id="zi" aria-label="Acercar">+</button>
+<button id="fit">Ajustar</button><button id="rst">Reordenar</button>
+</div>
+<div class="stage">
+<div>
+<div class="view" id="view"><div class="board" id="board"><svg id="svg" aria-hidden="true"></svg></div></div>
+<div class="legend"><span><i></i>Relación asumida o confirmada</span><span><i class="inf"></i>Relación inferida por campo común</span><span><i class="std"></i>Tabla SAP estándar (referencia)</span><span>Arrastrá las tablas; la posición queda guardada en este navegador.</span></div>
+</div>
+<aside class="side" id="side" aria-live="polite"></aside>
+</div>
+</div>
+</section>
+<section class="band" style="padding-top:0">
+<div class="wrap grid2">
+<div>
+<h2>Relaciones entre tablas</h2>
+<div class="scroll"><table class="stack" id="rels"></table></div>
+</div>
+<div>
+<h2>Pendientes para confirmar</h2>
+<ul class="pend" id="pend"></ul>
+</div>
+</div>
+</section>
+<section class="band" style="padding-top:0">
+<div class="wrap">
+<h2>Diccionario de datos y mapeo a HANA</h2>
+<div class="scroll"><table class="stack" id="dict"></table></div>
+</div>
+</section>
+<section class="band" style="padding-top:0">
+<div class="wrap">
+<div class="hdr"><h2>DDL propuesto para SAP HANA</h2><button id="cp">Copiar DDL</button></div>
+<pre id="ddl"></pre>
+<p class="lead" style="margin-top:12px;font-size:14px">Borrador para las tablas Z; las estándar (KNA1, KNVV, KNVP, TVKO, TVTW, TSPA, VBAK, LIKP, LIPS, MKPF) se replican con su estructura original. Los includes se expanden cuando se conozca su estructura; los tipos siguen el mapeo estándar ABAP → HANA (CHAR → NVARCHAR, INT4 → INTEGER, INT2 → SMALLINT).</p>
+</div>
+</section>
+<footer class="band" style="padding-top:0"><div class="wrap">Fuente: capturas SE11 del sistema origen. Las tablas SAP estándar se muestran con sus claves y campos de enlace (largos estándar ECC).</div></footer>
+<script>
+{
+const SECTIONS=[{id:'org',name:'I. Estructura Organizacional'},{id:'cli',name:'II. Datos Cliente y Camiones'},{id:'dem',name:'III. Demanda'},{id:'pla',name:'IV. Planificación'},{id:'ent',name:'V. Asociación Ruta-Entrega'}];
+const TABLES=[
+ {id:'ZDGR2T001',desc:'DGr2, Sociedad',sec:'org',x:430,y:70,src:'SE11, tabla transparente activa',fields:[
+  {n:'MANDT',k:1,de:'MANDT',t:'CLNT',l:3,ds:'Mandante'},
+  {n:'BUKRS',k:1,de:'BUKRS',t:'CHAR',l:4,ds:'Sociedad'},
+  {n:'IDORGRUC',de:'ZDGR2IDORGRUC',t:'INT4',l:10,ds:'DGr2, ID.Organización R.UC'},
+  {n:'MATNR',de:'MATNR',t:'CHAR',l:18,ds:'Número de material (largo 18 confirmado)'},
+  {n:'UM',de:'ZDGR2UM',t:'CHAR',l:5,ds:'DGr2, Unidad Medida'},
+  {n:'.INCLUDE',de:'ZDGR2ESTTIEMPOSATE',t:'STRU',l:0,ds:'DGr2, Estructura de Tiempos de Atención',inc:1},
+  {n:'TPOATEFIJOXEST',de:'ZDGR2TPOATENXEST',t:'INT2',l:5,ds:'DGr2, Tiempo de Atención por Estanque (dominio INT2, sin signo, sin tabla de verificación ni ayuda de búsqueda)'}]},
+ {id:'ZDGR2T001W',desc:'DGr2, Centro',sec:'org',x:430,y:400,src:'SE11, tabla transparente activa',fields:[
+  {n:'MANDT',k:1,de:'MANDT',t:'CLNT',l:3,ds:'Mandante'},
+  {n:'WERKS',k:1,de:'WERKS_D',t:'CHAR',l:4,ds:'Centro'},
+  {n:'HORAATEDESDE',de:'UZEIT',t:'TIMS',l:6,ds:'Hora del día (atención desde)'},
+  {n:'HORAATEHASTA',de:'UZEIT',t:'TIMS',l:6,ds:'Hora del día (atención hasta)'},
+  {n:'MIN_VEHICLES',de:'INT4',t:'INT4',l:10,ds:'Número natural'},
+  {n:'MAX_ROUTE_COST',de:'INT2',t:'INT2',l:5,ds:'Número entero 2 bytes (con signo)'},
+  {n:'DELCOSTPUM',de:'ZDGR2TPOPARADAUM',t:'DEC',l:4,d:3,ds:'DGr2, Tiempo de Parada por Unidad de Carga'},
+  {n:'INDEXPRUC',de:'ZINDICADOR',t:'CHAR',l:1,ds:'Indicador X/Space'},
+  {n:'.INCLUDE',de:'ZDGR2ESTTIEMPOSATE',t:'STRU',l:0,ds:'DGr2, Estructura de Tiempos de Atención',inc:1},
+  {n:'TPOATEFIJOXEST',de:'ZDGR2TPOATENXEST',t:'INT2',l:5,ds:'DGr2, Tiempo de Atención por Estanque (dominio INT2, sin signo, sin tabla de verificación ni ayuda de búsqueda)'}]},
+ {id:'ZDGR2PERFIL',desc:'DGr2, Perfil',sec:'cli',x:1490,y:70,src:'SE11, tabla transparente activa',fields:[
+  {n:'MANDT',k:1,de:'MANDT',t:'CLNT',l:3,ds:'Mandante'},
+  {n:'ID',k:1,de:'ZDGR2IDPERFIL',t:'CHAR',l:32,ds:'DGR2, ID Perfil'},
+  {n:'IDCONTACTO',de:'ZGGIDCONTACTO',t:'NUMC',l:13,ds:'GG, ID Contacto'},
+  {n:'ZONA',de:'ZDGR2EZONA',t:'CHAR',l:20,ds:'DGr2, Zona'},
+  {n:'VIP',de:'ZINDICADOR',t:'CHAR',l:1,ds:'Indicador X/Space'},
+  {n:'TIEMPOATENCION',de:'ZDGR2_ATTENTION…',t:'INT2',l:5,ds:'DGR2, Tiempo de Atención Fijo (elemento de datos truncado en la captura)'},
+  {n:'TIPOPERFIL',de:'ZDGR2TIPOPERF',t:'CHAR',l:1,ds:'DGr2, Tipo de Perfil (Demanda) o Cliente (Pedido)'},
+  {n:'TIPOVEHICULO',de:'ZDGR2_TIPOCAMION',t:'CHAR',l:8,ds:'DGR2, Tipo de Camión'},
+  {n:'CAP_MIN_CAMION',de:'ZDGR2_CAPCAMION',t:'DEC',l:8,d:2,ds:'DGR2, Capacidad del Camión (mínima)'},
+  {n:'CAP_MAX_CAMION',de:'ZDGR2_CAPCAMION',t:'DEC',l:8,d:2,ds:'DGR2, Capacidad del Camión (máxima)'},
+  {n:'PROFILE_TYPE',de:'ZDGR2TIPOPERFRUC',t:'CHAR',l:1,ds:'DGr2, Tipo de Perfil R.UC'}]},
+ {id:'ZDGR2TIPOPERFIL',desc:'DGr2, Tipo de Perfil',sec:'cli',x:1490,y:520,src:'SE11, tabla transparente activa',fields:[
+  {n:'MANDT',k:1,de:'MANDT',t:'CLNT',l:3,ds:'Mandante'},
+  {n:'TIPO',k:1,de:'ZDGR2TIPOPERF',t:'CHAR',l:1,ds:'DGr2, Tipo de Perfil (Demanda) o Cliente (Pedido)'}]},
+ {id:'ZGGCONTACTO',desc:'GG, Contacto',sec:'cli',x:1850,y:70,src:'SE11, tabla transparente activa (paquete GG, includes expandidos)',fields:[
+  {n:'MANDT',k:1,de:'MANDT',t:'CLNT',l:3,ds:'Mandante'},
+  {n:'ID',k:1,de:'ZGGIDCONTACTO',t:'NUMC',l:13,ds:'GG, ID Contacto'},
+  {n:'.INCLUDE',de:'ZGGESTCONTACTOCPEX',t:'STRU',l:0,ds:'Estructura GG, Contacto, Cuerpo (Ext.)',inc:1,exp:1},
+  {n:'.INCLUDE',de:'ZGGESTCONTACTOCP',t:'STRU',l:0,ds:'Estructura GG, Contacto, Cuerpo',inc:1,exp:1},
+  {n:'CODTIPCONTACTO',de:'ZGGTIPCONCOD',t:'CHAR',l:1,ds:'GG, Código de Tipo Contacto'},
+  {n:'.INCLUDE',de:'ZGGDCCM',t:'STRU',l:0,ds:'GG, Dato de Control para Creación y Modificación',inc:1,exp:1},
+  {n:'ERNAM',de:'ERNAM',t:'CHAR',l:12,ds:'Nombre del responsable que ha añadido el objeto'},
+  {n:'ERID',de:'ZGGIDPERSONA',t:'NUMC',l:13,ds:'GG, ID Persona (creación)'},
+  {n:'ERDAT',de:'ERDAT',t:'DATS',l:8,ds:'Fecha de creación del registro'},
+  {n:'ERZET',de:'ERZET',t:'TIMS',l:6,ds:'Hora registrada'},
+  {n:'AENAM',de:'AENAM',t:'CHAR',l:12,ds:'Nombre del responsable que ha modificado el objeto'},
+  {n:'AEID',de:'ZGGIDPERSONA',t:'NUMC',l:13,ds:'GG, ID Persona (modificación)'},
+  {n:'AEDAT',de:'AEDAT',t:'DATS',l:8,ds:'Fecha última modificación'},
+  {n:'AEZET',de:'AEZET',t:'TIMS',l:6,ds:'Hora de última modificación'}]},
+ {id:'ZGGCONTACTOD',desc:'GG, Contacto, Dirección',sec:'cli',x:1850,y:620,src:'SE11, tabla transparente activa (paquete GG, include expandido, 20 campos)',fields:[
+  {n:'MANDT',k:1,de:'MANDT',t:'CLNT',l:3,ds:'Mandante'},
+  {n:'ID',k:1,de:'ZGGIDCONTACTO',t:'NUMC',l:13,ds:'GG, ID Contacto'},
+  {n:'.INCLUDE',de:'ZGGESTCONTACTOD…',t:'STRU',l:0,ds:'Estructura GG, Contacto Dirección, Cuerpo',inc:1,exp:1},
+  {n:'CODTIPCALLE',de:'ZGGTIPCALLECOD',t:'CHAR',l:1,ds:'GG, Código de Tipo Calle'},
+  {n:'IDCALLE',de:'ZGGIDCALLE',t:'NUMC',l:13,ds:'GG, ID de Calle'},
+  {n:'PREFIJONUMERO',de:'ZGGDIRPREFIJONU…',t:'CHAR',l:4,ds:'GG, Dirección, Prefijo Número'},
+  {n:'NUMERO',de:'ZGGDIRNUMERO',t:'NUMC',l:6,ds:'GG, Dirección, Número'},
+  {n:'SUFIJONUMERO',de:'ZGGDIRSUFIJONUM…',t:'CHAR',l:4,ds:'GG, Dirección, Sufijo Número'},
+  {n:'INDSN',de:'ZINDICADOR',t:'CHAR',l:1,ds:'Indicador X/Space (sin número)'},
+  {n:'KM',de:'ZGGDIRKM',t:'DEC',l:5,d:1,ds:'GG, Dirección, KM'},
+  {n:'CODCOMPNUMERO',de:'ZGGDIRCOMPNROCOD',t:'CHAR',l:2,ds:'GG, Dirección, Código de Complemento Número'},
+  {n:'COMPNUMERO',de:'ZGGDIRCOMPNRO',t:'CHAR',l:5,ds:'GG Dirección, Complemento de Número'},
+  {n:'CASA',de:'ZGGDIRCASA',t:'CHAR',l:5,ds:'GG Dirección, Casa'},
+  {n:'DEPARTAMENTO',de:'ZGGDIRDEPTO',t:'CHAR',l:5,ds:'GG Dirección, Departamento'},
+  {n:'OFICINA',de:'ZGGDIROFICINA',t:'CHAR',l:5,ds:'GG Dirección, Oficina'},
+  {n:'XLOCAL',de:'ZGGDIRLOCAL',t:'CHAR',l:5,ds:'GG Dirección, Local'},
+  {n:'IDCOMUNA',de:'ZGGIDCOMUNA',t:'NUMC',l:10,ds:'GG, ID de Comuna'},
+  {n:'LATITUD',de:'ZGPSGDGLA',t:'DEC',l:12,d:8,ds:'GPS, Latitud (GDG)'},
+  {n:'LONGITUD',de:'ZGPSGDGLO',t:'DEC',l:12,d:8,ds:'GPS, Longitud (GDG)'},
+  {n:'INDGPSDEFINITIVO',de:'ZINDICADOR',t:'CHAR',l:1,ds:'Indicador X/Space (GPS definitivo)'}]},
+ {id:'ZGGPERSONA',desc:'GG, Persona',sec:'cli',x:2200,y:480,src:'SE11, tabla transparente activa (paquete GG, include expandido, 12 campos)',fields:[
+  {n:'MANDT',k:1,de:'MANDT',t:'CLNT',l:3,ds:'Mandante'},
+  {n:'ID',k:1,de:'ZGGIDPERSONA',t:'NUMC',l:13,ds:'GG, ID Persona'},
+  {n:'CODIGOTIPPERSONA',de:'ZGGTIPPERCOD',t:'CHAR',l:1,ds:'GG, Código de Tipo Persona (N = Natural, J = Jurídica)'},
+  {n:'.INCLUDE',de:'ZGGDCCM',t:'STRU',l:0,ds:'GG, Dato de Control para Creación y Modificación',inc:1,exp:1},
+  {n:'ERNAM',de:'ERNAM',t:'CHAR',l:12,ds:'Nombre del responsable que ha añadido el objeto'},
+  {n:'ERID',de:'ZGGIDPERSONA',t:'NUMC',l:13,ds:'GG, ID Persona (creación)'},
+  {n:'ERDAT',de:'ERDAT',t:'DATS',l:8,ds:'Fecha de creación del registro'},
+  {n:'ERZET',de:'ERZET',t:'TIMS',l:6,ds:'Hora registrada'},
+  {n:'AENAM',de:'AENAM',t:'CHAR',l:12,ds:'Nombre del responsable que ha modificado el objeto'},
+  {n:'AEID',de:'ZGGIDPERSONA',t:'NUMC',l:13,ds:'GG, ID Persona (modificación)'},
+  {n:'AEDAT',de:'AEDAT',t:'DATS',l:8,ds:'Fecha última modificación'},
+  {n:'AEZET',de:'AEZET',t:'TIMS',l:6,ds:'Hora de última modificación'}]},
+ {id:'ZGGTIPCONTACTO',desc:'GG, Tipo de Contacto',sec:'cli',x:2200,y:70,src:'SE11, tabla transparente activa (paquete GG, include expandido)',fields:[
+  {n:'MANDT',k:1,de:'MANDT',t:'CLNT',l:3,ds:'Mandante'},
+  {n:'CODIGO',k:1,de:'ZGGTIPCONCOD',t:'CHAR',l:1,ds:'GG, Código de Tipo Contacto'},
+  {n:'DESCRIPCION',de:'ZGGTIPCONDES',t:'CHAR',l:30,ds:'GG, Descripción de Tipo Contacto'},
+  {n:'.INCLUDE',de:'ZDCCM',t:'STRU',l:0,ds:'Dato de Control para Creación y Modificación',inc:1,exp:1},
+  {n:'ERNAM',de:'ERNAM',t:'CHAR',l:12,ds:'Nombre del responsable que ha añadido el objeto'},
+  {n:'ERDAT',de:'ERDAT',t:'DATS',l:8,ds:'Fecha de creación del registro'},
+  {n:'ERZET',de:'ERZET',t:'TIMS',l:6,ds:'Hora registrada'},
+  {n:'AENAM',de:'AENAM',t:'CHAR',l:12,ds:'Nombre del responsable que ha modificado el objeto'},
+  {n:'AEDAT',de:'AEDAT',t:'DATS',l:8,ds:'Fecha última modificación'},
+  {n:'AEZET',de:'AEZET',t:'TIMS',l:6,ds:'Hora de última modificación'}]},
+ {id:'ZDGR2PERFILPDG',desc:'DGr2, Perfil (PDG)',sec:'cli',x:1490,y:690,src:'SE11, tabla transparente activa (include expandido)',fields:[
+  {n:'MANDT',k:1,de:'MANDT',t:'CLNT',l:3,ds:'Mandante'},
+  {n:'ID',k:1,de:'ZDGR2IDPERFIL',t:'CHAR',l:32,ds:'DGR2, ID Perfil'},
+  {n:'.INCLUDE',de:'ZDGR2ESTPDG',t:'STRU',l:0,ds:'DGr2, Estructura PDG',inc:1,exp:1},
+  {n:'TIEMPOATEFIJO',de:'ZDGR2_ATTENTION…',t:'INT2',l:5,ds:'DGR2, Tiempo de Atención Fijo'},
+  {n:'VH_INICIO',de:'UZEIT',t:'TIMS',l:6,ds:'Hora del día (inicio)'},
+  {n:'VH_FIN',de:'UZEIT',t:'TIMS',l:6,ds:'Hora del día (fin)'}]},
+ {id:'ZDGR2CLTESAC',desc:'DGr2, Clientes Alto Consumo',sec:'cli',x:1180,y:1070,src:'SE11, tabla transparente activa (sólo clave). Mantenimiento por carga manual (confirmado): replicar por evento/delta, no por job programado.',fields:[
+  {n:'MANDT',k:1,de:'MANDT',t:'CLNT',l:3,ds:'Mandante'},
+  {n:'KUNNR',k:1,de:'KUNNR',t:'CHAR',l:10,ds:'Número de deudor'},
+  {n:'VKORG',k:1,de:'VKORG',t:'CHAR',l:4,ds:'Organización de ventas'},
+  {n:'VTWEG',k:1,de:'VTWEG',t:'CHAR',l:2,ds:'Canal de distribución'},
+  {n:'SPART',k:1,de:'SPART',t:'CHAR',l:2,ds:'Sector'}]},
+ {id:'ZDGR2CAMIONES',desc:'DGr2, Camiones',sec:'cli',x:1490,y:960,src:'SE11, tabla transparente activa (15 campos). Un camión por cliente y área de ventas (confirmado)',fields:[
+  {n:'MANDT',k:1,de:'MANDT',t:'CLNT',l:3,ds:'Mandante'},
+  {n:'KUNNR',k:1,de:'KUNNR',t:'CHAR',l:10,ds:'Número de deudor'},
+  {n:'VKORG',k:1,de:'VKORG',t:'CHAR',l:4,ds:'Organización de ventas'},
+  {n:'VTWEG',k:1,de:'VTWEG',t:'CHAR',l:2,ds:'Canal de distribución'},
+  {n:'SPART',k:1,de:'SPART',t:'CHAR',l:2,ds:'Sector'},
+  {n:'NID',de:'ZDGR2_IDCAMION',t:'CHAR',l:18,ds:'DGR2, ID Camión'},
+  {n:'CAPACITY0',de:'ZDGR2_CAPCAMION',t:'DEC',l:8,d:2,ds:'DGR2, Capacidad del Camión'},
+  {n:'PROFILE_TYPE',de:'ZDGR2TIPOPERFRUC',t:'CHAR',l:1,ds:'DGr2, Tipo de Perfil R.UC'},
+  {n:'VEHICLE_TYPE',de:'ZDGR2_TIPOCAMION',t:'CHAR',l:8,ds:'DGR2, Tipo de Camión'},
+  {n:'DELCOSTPUM',de:'ZDEC1E3D',t:'DEC',l:4,d:3,ds:'Decimal 1E3D'},
+  {n:'MAKE',de:'ZDGR2_MARCACAM',t:'CHAR',l:60,ds:'DGR2, Marca del Camión'},
+  {n:'MODEL',de:'ZDGR2_MODCAM',t:'CHAR',l:60,ds:'DGR2, Modelo de Camión'},
+  {n:'COMMENTS',de:'ZDGR2_COMMENT',t:'CHAR',l:80,ds:'DGR2, Comentario'},
+  {n:'INDEXPRUC',de:'ZINDICADOR',t:'CHAR',l:1,ds:'Indicador X/Space'},
+  {n:'INDBLOQDISTGRAN',de:'ZINDICADOR',t:'CHAR',l:1,ds:'Indicador X/Space (bloqueo distribución granel)'}]},
+ {id:'ZDGR2CAMIONESPEG',desc:'DGr2, Camiones, Pegasus',sec:'cli',x:1850,y:1300,src:'SE11, tabla transparente activa. Pegasus = cuentalitros del camión (Ri505)',fields:[
+  {n:'MANDT',k:1,de:'MANDT',t:'CLNT',l:3,ds:'Mandante'},
+  {n:'KUNNR',k:1,de:'KUNNR',t:'CHAR',l:10,ds:'Número de deudor'},
+  {n:'VKORG',k:1,de:'VKORG',t:'CHAR',l:4,ds:'Organización de ventas'},
+  {n:'VTWEG',k:1,de:'VTWEG',t:'CHAR',l:2,ds:'Canal de distribución'},
+  {n:'SPART',k:1,de:'SPART',t:'CHAR',l:2,ds:'Sector'},
+  {n:'NUPEGASUS',de:'ZDGR2NUMUNIPEGA…',t:'CHAR',l:4,ds:'DGR2, Número de Unidad Pegasus'},
+  {n:'TIPOUNIDAD',de:'ZDGR2TIPUNIPEGA…',t:'NUMC',l:1,ds:'DGR2, Tipo de Unidad Pegasus'}]},
+ {id:'ZDGRPEDIDO',desc:'Distribución Granel, Pedido',sec:'dem',x:430,y:880,src:'SE11, tabla transparente activa (24 campos, includes expandidos). Tabla maestra (cabecera) de pedidos, confirmado por el usuario',fields:[
+  {n:'MANDT',k:1,de:'MANDT',t:'CLNT',l:3,ds:'Mandante'},
+  {n:'NUMEROPEDIDO',k:1,de:'ZECORINTFOLIO013',t:'NUMC',l:13,ds:'Correlativo Interno, Folio de 13 Posiciones'},
+  {n:'FECHARECEPCION',de:'ZDGRFECHA',t:'DATS',l:8,ds:'Fecha (recepción)'},
+  {n:'CODTIPATENCION',de:'ZDGRCODTIPATENC…',t:'CHAR',l:2,ds:'Código (tipo de atención)'},
+  {n:'WERKS',de:'WERKS_D',t:'CHAR',l:4,ds:'Centro'},
+  {n:'FECHAENTREGA',de:'ZDGRFECHA',t:'DATS',l:8,ds:'Fecha (entrega)'},
+  {n:'HRAENTREGADESDE',de:'UZEIT',t:'TIMS',l:6,ds:'Hora del día (entrega desde)'},
+  {n:'HRAENTREGAHASTA',de:'UZEIT',t:'TIMS',l:6,ds:'Hora del día (entrega hasta)'},
+  {n:'TMPOSERVFIJO',de:'ZDGRDURMINUTO',t:'NUMC',l:4,ds:'Distribución Granel, Duración en minutos'},
+  {n:'TMPOSERVVARIABLE',de:'ZDGRTIEMPOSERVAR',t:'DEC',l:8,d:6,ds:'Distribución Granel, Tiempo de servicio variable'},
+  {n:'URGENCIAROADNET',de:'ZPORCENTAJEENTE…',t:'NUMC',l:3,ds:'Porcentaje Entero 0% a 100%'},
+  {n:'OBSERVACION',de:'ZDGROBSERVACION',t:'CHAR',l:250,ds:'Distribución Granel, Observación'},
+  {n:'IDCONTACTO',de:'ZGGIDCONTACTO',t:'NUMC',l:13,ds:'GG, ID Contacto'},
+  {n:'IDUBICGASCOSTG',de:'ZDGRIDUBICGASCO…',t:'CHAR',l:30,ds:'Distribución Granel, Ubicación Gasco/STG'},
+  {n:'CRITERIOENVIOSTG',de:'ZDGRPEDCRIENVIO',t:'CHAR',l:1,ds:'Distribución Granel, Criterio de Envío'},
+  {n:'.INCLU-SBO',de:'ZFH0',t:'STRU',l:0,ds:'Fecha/Hora (grupo SINCRO-BO)',inc:1,exp:1},
+  {n:'FECHASBO',de:'DATUM',t:'DATS',l:8,ds:'Fecha (sincronización BO)'},
+  {n:'HORASBO',de:'UZEIT',t:'TIMS',l:6,ds:'Hora del día (sincronización BO)'},
+  {n:'.INCLU-SRN',de:'ZFH0',t:'STRU',l:0,ds:'Fecha/Hora (grupo SINCRO-RN)',inc:1,exp:1},
+  {n:'FECHASRN',de:'DATUM',t:'DATS',l:8,ds:'Fecha (sincronización RoadNet)'},
+  {n:'HORASRN',de:'UZEIT',t:'TIMS',l:6,ds:'Hora del día (sincronización RoadNet)'},
+  {n:'.INCLUDE',de:'ZDGRESTDATNOTIF…',t:'STRU',l:0,ds:'Distribución Granel, Datos Notificación RoadNet',inc:1,exp:1},
+  {n:'IDSESIONRN',de:'ZDGRIDSESIONRN',t:'CHAR',l:30,ds:'Distribución Granel, ID Sesión RoadNet'},
+  {n:'FECHASESIONRN',de:'DATUM',t:'DATS',l:8,ds:'Fecha (sesión RoadNet)'}]},
+ {id:'ZSATSIMPEDGRA',desc:'SATr3, Simulación de pedido granel',sec:'dem',x:830,y:900,src:'SE11, tabla transparente activa (15 campos)',fields:[
+  {n:'MANDT',k:1,de:'MANDT',t:'CLNT',l:3,ds:'Mandante'},
+  {n:'FOLIO',k:1,de:'ZECORINTFOLIO013',t:'NUMC',l:13,ds:'Correlativo Interno, Folio de 13 Posiciones'},
+  {n:'KUNNR',de:'KUNNR',t:'CHAR',l:10,ds:'Número de deudor'},
+  {n:'VKORG',de:'VKORG',t:'CHAR',l:4,ds:'Organización de ventas'},
+  {n:'VTWEG',de:'VTWEG',t:'CHAR',l:2,ds:'Canal de distribución'},
+  {n:'SPART',de:'SPART',t:'CHAR',l:2,ds:'Sector'},
+  {n:'WERKS',de:'WERKS_D',t:'CHAR',l:4,ds:'Centro'},
+  {n:'USUARIOGL',de:'ZNCELEGUSUARIO',t:'CHAR',l:10,ds:'Legacy, Usuario'},
+  {n:'PEDIDOSAT',de:'ZEPEDIDOSAT',t:'NUMC',l:10,ds:'Pedido SAT'},
+  {n:'INDANULACION',de:'ZINDICADOR',t:'CHAR',l:1,ds:'Indicador X/Space (anulación)'},
+  {n:'CODTIPATENCION',de:'ZDGRCODTIPATENC…',t:'CHAR',l:2,ds:'Código (tipo de atención)'},
+  {n:'.INCLUDE',de:'ZDC0',t:'STRU',l:0,inc:1,exp:1,ds:'Dato de control'},
+  {n:'UEXNAM',de:'TB_UEXNAM',t:'CHAR',l:12,ds:'Ejecutado por'},
+  {n:'DEXDAT',de:'TB_DEXDAT',t:'DATS',l:8,ds:'Fecha de ejecución'},
+  {n:'TEXDAT',de:'TB_TEXDAT',t:'TIMS',l:6,ds:'Hora de ejecución'}]},
+ {id:'ZSATSIMPEDGRAE',desc:'SATr3, Simulación de pedido granel, Evolución',sec:'dem',x:830,y:1420,src:'SE11, tabla transparente activa (10 campos)',fields:[
+  {n:'MANDT',k:1,de:'MANDT',t:'CLNT',l:3,ds:'Mandante'},
+  {n:'FOLIO',k:1,de:'ZECORINTFOLIO013',t:'NUMC',l:13,ds:'Correlativo Interno, Folio de 13 Posiciones'},
+  {n:'SEC',k:1,de:'ZNUMC02ALPHA',t:'NUMC',l:2,ds:'Numérico de 2 posiciones, Conv.Alpha (secuencia)'},
+  {n:'FECHAENTREGA',de:'DATUM',t:'DATS',l:8,ds:'Fecha (entrega)'},
+  {n:'WERKS',de:'WERKS_D',t:'CHAR',l:4,ds:'Centro'},
+  {n:'INDMODPEDIDO',de:'ZINDICADOR',t:'CHAR',l:1,ds:'Indicador X/Space (pedido modificado)'},
+  {n:'.INCLUDE',de:'ZDC0',t:'STRU',l:0,inc:1,exp:1,ds:'Dato de control'},
+  {n:'UEXNAM',de:'TB_UEXNAM',t:'CHAR',l:12,ds:'Ejecutado por'},
+  {n:'DEXDAT',de:'TB_DEXDAT',t:'DATS',l:8,ds:'Fecha de ejecución'},
+  {n:'TEXDAT',de:'TB_TEXDAT',t:'TIMS',l:6,ds:'Hora de ejecución'}]},
+ {id:'ZSATSIMPEDGRAED',desc:'SATr3, Simulación de pedido granel, Evolución, Detalle',sec:'dem',x:830,y:1800,src:'SE11, tabla transparente activa (9 campos)',fields:[
+  {n:'MANDT',k:1,de:'MANDT',t:'CLNT',l:3,ds:'Mandante'},
+  {n:'FOLIO',k:1,de:'ZECORINTFOLIO013',t:'NUMC',l:13,ds:'Correlativo Interno, Folio de 13 Posiciones'},
+  {n:'SEC',k:1,de:'ZNUMC02ALPHA',t:'NUMC',l:2,ds:'Numérico de 2 posiciones, Conv.Alpha (secuencia)'},
+  {n:'KUNWE',k:1,de:'KUNWE',t:'CHAR',l:10,ds:'Destinatario de mercancías'},
+  {n:'PJEINICIAL',de:'ZNUMC02ALPHA',t:'NUMC',l:2,ds:'Numérico de 2 posiciones (porcentaje inicial)'},
+  {n:'LITROS',de:'ZNUMC06ALPHA',t:'NUMC',l:6,ds:'Numérico de 6 posiciones (litros)'},
+  {n:'MODALIDAD',de:'ZSATMODPEDIDO',t:'CHAR',l:1,ds:'SATr3, Modalidad de Pedido'},
+  {n:'KATR2',de:'KATR2',t:'CHAR',l:2,ds:'Atributo 2'},
+  {n:'PEDIDOSAP',de:'VBELN_VA',t:'CHAR',l:10,ds:'Documento de ventas'}]},
+ {id:'ZDGRPEDSTOCKCIA',desc:'Pedido por Stock Cia',sec:'dem',x:90,y:1000,src:'SE11, tabla transparente activa (2 campos; la fila 1 no se ve en la captura, se asume MANDT)',fields:[
+  {n:'MANDT',k:1,de:'MANDT',t:'CLNT',l:3,ds:'Mandante (asumido, fila no visible en la captura)'},
+  {n:'NUMEROPEDIDO',k:1,de:'ZECORINTFOLIO013',t:'NUMC',l:13,ds:'Correlativo Interno, Folio de 13 Posiciones'}]},
+ {id:'ZDGRTIPOATENCION',desc:'Tipo de Atención Comercial',sec:'dem',x:90,y:1160,src:'SE11, tabla transparente activa (4 campos)',fields:[
+  {n:'MANDT',k:1,de:'MANDT',t:'CLNT',l:3,ds:'Mandante'},
+  {n:'CODIGO',k:1,de:'ZDGRCODTIPATENCION',t:'CHAR',l:2,ds:'Código'},
+  {n:'NOMBRE',de:'ZDGRNOMTIPATE',t:'CHAR',l:60,ds:'Nombre'},
+  {n:'CODTIPPEDIDO',de:'ZDGRCODTIPPED',t:'CHAR',l:1,ds:'Código tipo Pedido'}]},
+ {id:'ZDGRTIPOPEDIDO',desc:'Tabla Maestra Tipo Pedido',sec:'dem',x:90,y:1390,src:'SE11, tabla transparente activa (3 campos)',fields:[
+  {n:'MANDT',k:1,de:'MANDT',t:'CLNT',l:3,ds:'Mandante'},
+  {n:'CODIGO',k:1,de:'ZDGRCODTIPPED',t:'CHAR',l:1,ds:'Código tipo Pedido'},
+  {n:'NOMBRE',de:'NAME1',t:'CHAR',l:30,ds:'Nombre'}]},
+ {id:'ZDGR2PLANIFICA',desc:'DGR2, Planificación',sec:'pla',x:1180,y:1700,src:'SE11, tabla transparente activa (9 campos)',fields:[
+  {n:'MANDT',k:1,de:'MANDT',t:'CLNT',l:3,ds:'Mandante'},
+  {n:'BUKRS',k:1,de:'BUKRS',t:'CHAR',l:4,ds:'Sociedad'},
+  {n:'IDITINERARIO',k:1,de:'ZDGR2IDITINERAR…',t:'INT4',l:10,ds:'DGr2, ID Itinerario'},
+  {n:'WERKS',de:'WERKS_D',t:'CHAR',l:4,ds:'Centro'},
+  {n:'FECHA',de:'DATUM',t:'DATS',l:8,ds:'Fecha'},
+  {n:'.INCLUDE',de:'ZDC0',t:'STRU',l:0,ds:'Dato de control',inc:1,exp:1},
+  {n:'UEXNAM',de:'TB_UEXNAM',t:'CHAR',l:12,ds:'Ejecutado por'},
+  {n:'DEXDAT',de:'TB_DEXDAT',t:'DATS',l:8,ds:'Fecha de ejecución'},
+  {n:'TEXDAT',de:'TB_TEXDAT',t:'TIMS',l:6,ds:'Hora de ejecución'}]},
+ {id:'ZDGR2RUTA',desc:'DGR2, Ruta',sec:'pla',x:1490,y:1640,src:'SE11, tabla transparente activa (14 campos)',fields:[
+  {n:'MANDT',k:1,de:'MANDT',t:'CLNT',l:3,ds:'Mandante'},
+  {n:'BUKRS',k:1,de:'BUKRS',t:'CHAR',l:4,ds:'Sociedad'},
+  {n:'IDITINERARIO',k:1,de:'ZDGR2IDITINERAR…',t:'INT4',l:10,ds:'DGr2, ID Itinerario'},
+  {n:'SEC',k:1,de:'ZDGR2SECRUTA',t:'NUMC',l:4,ds:'DGr2, Secuencia de Ruta en Itinerario'},
+  {n:'IDRUTA',de:'ZDGR2IDRUTARUC',t:'CHAR',l:20,ds:'DGr2, ID Ruta R.UC'},
+  {n:'IDIRUTA',de:'ZDGR2IDIRUTARUC',t:'INT4',l:10,ds:'DGr2, ID Ruta Interna R.UC'},
+  {n:'STATUS',de:'ZDGR2RUTASTATUS',t:'CHAR',l:1,ds:'DGr2, Ruta Status'},
+  {n:'.INCLUDE',de:'ZFH0',t:'STRU',l:0,ds:'Fecha/Hora (grupo F/H_UM_RUC)',inc:1,exp:1},
+  {n:'FECHA',de:'DATUM',t:'DATS',l:8,ds:'Fecha (última modificación R.UC)'},
+  {n:'HORA',de:'UZEIT',t:'TIMS',l:6,ds:'Hora del día (última modificación R.UC)'},
+  {n:'KUNNR',de:'KUNNR',t:'CHAR',l:10,ds:'Número de deudor'},
+  {n:'VKORG',de:'VKORG',t:'CHAR',l:4,ds:'Organización de ventas'},
+  {n:'VTWEG',de:'VTWEG',t:'CHAR',l:2,ds:'Canal de distribución'},
+  {n:'SPART',de:'SPART',t:'CHAR',l:2,ds:'Sector'}]},
+ {id:'ZDGR2PARADA',desc:'DGR2, Parada',sec:'pla',x:1850,y:1640,src:'SE11, tabla transparente activa (16 campos)',fields:[
+  {n:'MANDT',k:1,de:'MANDT',t:'CLNT',l:3,ds:'Mandante'},
+  {n:'BUKRS',k:1,de:'BUKRS',t:'CHAR',l:4,ds:'Sociedad'},
+  {n:'IDITINERARIO',k:1,de:'ZDGR2IDITINERAR…',t:'INT4',l:10,ds:'DGr2, ID Itinerario'},
+  {n:'SEC',k:1,de:'ZDGR2SECRUTA',t:'NUMC',l:4,ds:'DGr2, Secuencia de Ruta en Itinerario'},
+  {n:'IDPARADA',k:1,de:'ZDGR2IDPARADA',t:'INT4',l:10,ds:'DGr2, ID Parada'},
+  {n:'IDDEMANDA',de:'ZDGR2IDDEMANDA',t:'CHAR',l:46,ds:'DGr2, ID Demanda. Origen: R.UC (confirmado). Dominio ZCHAR46M (CHAR 46, distingue mayúsculas/minúsculas), sin tabla de verificación; en HANA respetar mayúsculas/minúsculas'},
+  {n:'NUMEROPEDIDO',de:'ZECORINTFOLIO013',t:'NUMC',l:13,ds:'Correlativo Interno, Folio de 13 Posiciones. Sólo informado en paradas ST; vacío en DE/RD'},
+  {n:'.INCLU-L',de:'ZFH0',t:'STRU',l:0,ds:'Fecha/Hora (grupo LLEGADA)',inc:1,exp:1},
+  {n:'FECHAL',de:'DATUM',t:'DATS',l:8,ds:'Fecha (llegada)'},
+  {n:'HORAL',de:'UZEIT',t:'TIMS',l:6,ds:'Hora del día (llegada)'},
+  {n:'.INCLU-S',de:'ZFH0',t:'STRU',l:0,ds:'Fecha/Hora (grupo SALIDA)',inc:1,exp:1},
+  {n:'FECHAS',de:'DATUM',t:'DATS',l:8,ds:'Fecha (salida)'},
+  {n:'HORAS',de:'UZEIT',t:'TIMS',l:6,ds:'Hora del día (salida)'},
+  {n:'TIPOPARADA',de:'ZDGR2TIPOPARADA',t:'CHAR',l:2,ds:'DGr2, Tipo de Parada. Valores fijos (dominio ZDGR2TIPOPARADA): ST = Stop, DE = Depot, RD = Return to Depot'},
+  {n:'INDDEPOSITO',de:'ZINDICADOR',t:'CHAR',l:1,ds:'Indicador X/Space (depósito)'},
+  {n:'ACTION',de:'ZDGR2ACTION',t:'CHAR',l:1,ds:'DGr2, Acción. Valores fijos (dominio ZDGR2ACTION): P = Pickup, D = Delivery'}]},
+ {id:'ZDGR2RUTAENTREGA',desc:'DGR2, Ruta/Entrega',sec:'ent',x:1490,y:2180,src:'SE11, tabla transparente activa (9 campos). Sólo una entrega por ruta (confirmado)',fields:[
+  {n:'MANDT',k:1,de:'MANDT',t:'CLNT',l:3,ds:'Mandante'},
+  {n:'BUKRS',k:1,de:'BUKRS',t:'CHAR',l:4,ds:'Sociedad'},
+  {n:'IDITINERARIO',k:1,de:'ZDGR2IDITINERARIO',t:'INT4',l:10,ds:'DGr2, ID Itinerario'},
+  {n:'SEC',k:1,de:'ZDGR2SECRUTA',t:'NUMC',l:4,ds:'DGr2, Secuencia de Ruta en Itinerario'},
+  {n:'VBELN',de:'VBELN_VL',t:'CHAR',l:10,ds:'Entrega'},
+  {n:'.INCLUDE',de:'ZDC0',t:'STRU',l:0,ds:'Dato de control',inc:1,exp:1},
+  {n:'UEXNAM',de:'TB_UEXNAM',t:'CHAR',l:12,ds:'Ejecutado por'},
+  {n:'DEXDAT',de:'TB_DEXDAT',t:'DATS',l:8,ds:'Fecha de ejecución'},
+  {n:'TEXDAT',de:'TB_TEXDAT',t:'TIMS',l:6,ds:'Hora de ejecución'}]},
+ {id:'ZSD_CHOFER_GRAN',desc:'Tabla Choferes Granel (y ayudantes)',sec:'ent',x:2220,y:2860,src:'SE11, tabla transparente activa',fields:[
+  {n:'MANDT',k:1,de:'MANDT',t:'CLNT',l:3,ds:'Mandante'},
+  {n:'ZFICHA',k:1,de:'ZFICHA',t:'NUMC',l:6,ds:'Ficha Chofer Granel'},
+  {n:'ORGANIZACION',k:1,de:'VKORG',t:'CHAR',l:4,ds:'Organización de ventas'},
+  {n:'ZNOMBRE_CH',de:'ZNOMBRE_CH',t:'CHAR',l:35,ds:'Nombre del chofer'},
+  {n:'ZRUT_CH',de:'ZRUT_CH',t:'NUMC',l:8,ds:'RUT chofer'},
+  {n:'ZONA',de:'BZIRK',t:'CHAR',l:6,ds:'Zona de ventas'},
+  {n:'CLASIFICACION',de:'ZCLASCHOFERGRAN',t:'CHAR',l:1,ds:'Clasificación de chofer granel'},
+  {n:'TIPO',de:'ZTIPOFICHA',t:'CHAR',l:1,ds:'Tipo de ficha'},
+  {n:'PASSWORD',de:'ZCHAR4M',t:'CHAR',l:4,ds:'Clave 4 posiciones (dato sensible)'},
+  {n:'ZRUT_EMPEXT',de:'ZRUT',t:'NUMC',l:8,ds:'RUT empresa externa'},
+  {n:'CORREO',de:'ZCORREO',t:'CHAR',l:50,ds:'Correo'},
+  {n:'ACTIVO',de:'ZINDICADOR',t:'CHAR',l:1,ds:'Indicador X/Space'}]},
+ {id:'ZCTRL_GRANEL',desc:'Salidas y entradas de camiones graneleros',sec:'ent',x:2220,y:1640,more:'Faltan campos 39 a 65 (captura pendiente)',src:'SE11, tabla transparente activa (65 campos; capturados 1 a 38)',fields:[
+  {n:'MANDT',k:1,de:'MANDT',t:'CLNT',l:3,ds:'Mandante'},
+  {n:'VBELN',k:1,de:'VBELN_VL',t:'CHAR',l:10,ds:'Entrega'},
+  {n:'PATENTE',k:1,de:'NAME1_GP',t:'CHAR',l:35,ds:'Nombre 1 (patente del camión)'},
+  {n:'CHOFER',de:'ZFICHA',t:'NUMC',l:6,ds:'Ficha Chofer Granel'},
+  {n:'AYUDANTE',de:'ZFICHA',t:'NUMC',l:6,ds:'Ficha Chofer Granel (ayudante)'},
+  {n:'MBLNR_TS',de:'MBLNR',t:'CHAR',l:10,ds:'Número de documento material (salida)'},
+  {n:'MJAHR_TS',de:'MJAHR',t:'NUMC',l:4,ds:'Ejercicio del documento de material (salida)'},
+  {n:'PEDIDO',de:'VBELN_VA',t:'CHAR',l:10,ds:'Documento de ventas'},
+  {n:'PEDIDO2',de:'VBELN_VA',t:'CHAR',l:10,ds:'Documento de ventas (2)'},
+  {n:'VBELN2',de:'VBELN_VL',t:'CHAR',l:10,ds:'Entrega (2)'},
+  {n:'MBLNR_TE',de:'MBLNR',t:'CHAR',l:10,ds:'Número de documento material (entrada)'},
+  {n:'MJAHR_TE',de:'MJAHR',t:'NUMC',l:4,ds:'Ejercicio del documento de material (entrada)'},
+  {n:'FECHA',de:'ZFECHAENTRGAS',t:'DATS',l:8,ds:'Fecha de salida del camión granelero'},
+  {n:'FECHA_SAL_MERC',de:'ZFECHAENTRGAS',t:'DATS',l:8,ds:'Fecha de salida del camión granelero (salida de mercancías)'},
+  {n:'KM1',de:'ZKILOMETRO',t:'QUAN',l:15,d:3,ds:'Kilometraje (salida)'},
+  {n:'KM2',de:'ZKILOMETRO',t:'QUAN',l:15,d:3,ds:'Kilometraje (entrada)'},
+  {n:'PESO1',de:'ZPESO',t:'CHAR',l:15,ds:'Peso (1)'},
+  {n:'PESO2',de:'ZPESO',t:'CHAR',l:15,ds:'Peso (2)'},
+  {n:'TOTALIZADOR1',de:'ZTOTALIZADOR',t:'QUAN',l:15,d:3,ds:'Totalizador (1)'},
+  {n:'TOTALIZADOR2',de:'ZTOTALIZADOR',t:'QUAN',l:15,d:3,ds:'Totalizador (2)'},
+  {n:'VENTA',de:'ZCANTIDAD',t:'QUAN',l:15,d:3,ds:'Cantidad (venta)'},
+  {n:'CONS_INT',de:'ZCANTIDAD',t:'QUAN',l:15,d:3,ds:'Cantidad (cons int)'},
+  {n:'EXTRACCION',de:'ZCANTIDAD',t:'QUAN',l:15,d:3,ds:'Cantidad (extraccion)'},
+  {n:'DEVOLUCION',de:'ZCANTIDAD',t:'QUAN',l:15,d:3,ds:'Cantidad (devolucion)'},
+  {n:'TRASPASO',de:'ZCANTIDAD',t:'QUAN',l:15,d:3,ds:'Cantidad (traspaso)'},
+  {n:'TRASPASO_EXT',de:'ZCANTIDAD',t:'QUAN',l:15,d:3,ds:'Cantidad (traspaso ext)'},
+  {n:'VENTA_MOD',de:'ZCANTIDAD',t:'QUAN',l:15,d:3,ds:'Cantidad (venta mod)'},
+  {n:'CONS_INT_MOD',de:'ZCANTIDAD',t:'QUAN',l:15,d:3,ds:'Cantidad (cons int mod)'},
+  {n:'EXTRACCION_MOD',de:'ZCANTIDAD',t:'QUAN',l:15,d:3,ds:'Cantidad (extraccion mod)'},
+  {n:'DEVOLUCION_MOD',de:'ZCANTIDAD',t:'QUAN',l:15,d:3,ds:'Cantidad (devolucion mod)'},
+  {n:'TRASPASO_MOD',de:'ZCANTIDAD',t:'QUAN',l:15,d:3,ds:'Cantidad (traspaso mod)'},
+  {n:'TRASPASO_MOD_EXT',de:'ZCANTIDAD',t:'QUAN',l:15,d:3,ds:'Cantidad (traspaso mod ext)'},
+  {n:'MATNR_O',de:'MATNR',t:'CHAR',l:18,ds:'Número de material (origen)'},
+  {n:'MATNR',de:'MATNR',t:'CHAR',l:18,ds:'Número de material'},
+  {n:'CANTIDAD',de:'CHAR19',t:'CHAR',l:19,ds:'19 caracteres (cantidad como texto)'},
+  {n:'STATUS',de:'ZSTATUS_GRANEL',t:'CHAR',l:1,ds:'Estado del movimiento del camión granelero: 0 = Salió, 1 = Entró'},
+  {n:'DWERK',de:'WERKS_D',t:'CHAR',l:4,ds:'Centro'},
+  {n:'FINAL_SN_TARA',de:'ZCANTIDAD',t:'QUAN',l:15,d:3,ds:'Cantidad (final sin tara)'}]},
+ {id:'T000',desc:'Mandantes',std:1,x:90,y:40,fields:[{n:'MANDT',k:1,t:'CLNT',l:3,ds:'Mandante'}]},
+ {id:'T001',desc:'Sociedades',std:1,x:90,y:200,fields:[{n:'MANDT',k:1,t:'CLNT',l:3,ds:'Mandante'},{n:'BUKRS',k:1,t:'CHAR',l:4,ds:'Sociedad'}]},
+ {id:'T001W',desc:'Centros',std:1,x:90,y:440,fields:[{n:'MANDT',k:1,t:'CLNT',l:3,ds:'Mandante'},{n:'WERKS',k:1,t:'CHAR',l:4,ds:'Centro'},{n:'BWKEY',t:'CHAR',l:4,ds:'Ámbito de valoración (→ T001K-BUKRS)'},{n:'VKORG',t:'CHAR',l:4,ds:'Org. ventas del centro (→ TVKO)'}]},
+ {id:'MARA',desc:'Datos generales de material',std:1,x:830,y:40,fields:[{n:'MANDT',k:1,t:'CLNT',l:3,ds:'Mandante'},{n:'MATNR',k:1,t:'CHAR',l:18,ds:'Número de material'}]},
+ {id:'TVKO',desc:'Organización de ventas',std:1,x:830,y:300,fields:[{n:'MANDT',k:1,t:'CLNT',l:3,ds:'Mandante'},{n:'VKORG',k:1,t:'CHAR',l:4,ds:'Organización de ventas'},{n:'BUKRS',t:'CHAR',l:4,ds:'Sociedad de la organización de ventas'}]},
+ {id:'TVTW',desc:'Canales de distribución',std:1,x:830,y:560,fields:[{n:'MANDT',k:1,t:'CLNT',l:3,ds:'Mandante'},{n:'VTWEG',k:1,t:'CHAR',l:2,ds:'Canal de distribución'}]},
+ {id:'TSPA',desc:'Sectores',std:1,x:830,y:730,fields:[{n:'MANDT',k:1,t:'CLNT',l:3,ds:'Mandante'},{n:'SPART',k:1,t:'CHAR',l:2,ds:'Sector'}]},
+ {id:'VBAK',desc:'Documento de ventas: cabecera',std:1,x:90,y:1820,fields:[{n:'MANDT',k:1,t:'CLNT',l:3,ds:'Mandante'},{n:'VBELN',k:1,t:'CHAR',l:10,ds:'Documento de ventas'}]},
+ {id:'LIKP',desc:'Entrega: cabecera',std:1,x:1880,y:2200,fields:[{n:'MANDT',k:1,t:'CLNT',l:3,ds:'Mandante'},{n:'VBELN',k:1,t:'CHAR',l:10,ds:'Entrega'}]},
+ {id:'LIPS',desc:'Entrega: posiciones',std:1,x:1880,y:2380,fields:[{n:'MANDT',k:1,t:'CLNT',l:3,ds:'Mandante'},{n:'VBELN',k:1,t:'CHAR',l:10,ds:'Entrega'},{n:'POSNR',k:1,t:'NUMC',l:6,ds:'Posición de entrega'}]},
+ {id:'T171',desc:'Zonas de ventas',std:1,x:1880,y:2760,fields:[{n:'MANDT',k:1,t:'CLNT',l:3,ds:'Mandante'},{n:'BZIRK',k:1,t:'CHAR',l:6,ds:'Zona de ventas'}]},
+ {id:'MKPF',desc:'Documento de material: cabecera',std:1,x:1880,y:2560,fields:[{n:'MANDT',k:1,t:'CLNT',l:3,ds:'Mandante'},{n:'MBLNR',k:1,t:'CHAR',l:10,ds:'Número de documento material'},{n:'MJAHR',k:1,t:'NUMC',l:4,ds:'Ejercicio del documento de material'}]},
+ {id:'KNA1',desc:'Maestro de clientes, datos generales',std:1,sec:'cli',x:1180,y:70,more:'Claves y campos de enlace',fields:[{n:'MANDT',k:1,t:'CLNT',l:3,ds:'Mandante'},{n:'KUNNR',k:1,t:'CHAR',l:10,ds:'Número de cliente'},{n:'NAME1',t:'CHAR',l:35,ds:'Nombre'},{n:'LAND1',t:'CHAR',l:3,ds:'País'},{n:'STCD1',t:'CHAR',l:16,ds:'Número de identificación fiscal 1'},{n:'KTOKD',t:'CHAR',l:4,ds:'Grupo de cuentas deudor'}]},
+ {id:'KNVV',desc:'Maestro de clientes, datos de ventas',std:1,sec:'cli',x:1180,y:390,more:'Claves y campos de enlace',fields:[{n:'MANDT',k:1,t:'CLNT',l:3,ds:'Mandante'},{n:'KUNNR',k:1,t:'CHAR',l:10,ds:'Número de cliente'},{n:'VKORG',k:1,t:'CHAR',l:4,ds:'Organización de ventas'},{n:'VTWEG',k:1,t:'CHAR',l:2,ds:'Canal de distribución'},{n:'SPART',k:1,t:'CHAR',l:2,ds:'Sector'},{n:'VWERK',t:'CHAR',l:4,ds:'Centro suministrador'}]},
+ {id:'KNVP',desc:'Maestro de clientes, interlocutores',std:1,sec:'cli',x:1180,y:700,more:'Claves y campos de enlace',fields:[{n:'MANDT',k:1,t:'CLNT',l:3,ds:'Mandante'},{n:'KUNNR',k:1,t:'CHAR',l:10,ds:'Número de cliente'},{n:'VKORG',k:1,t:'CHAR',l:4,ds:'Organización de ventas'},{n:'VTWEG',k:1,t:'CHAR',l:2,ds:'Canal de distribución'},{n:'SPART',k:1,t:'CHAR',l:2,ds:'Sector'},{n:'PARVW',k:1,t:'CHAR',l:2,ds:'Función de interlocutor'},{n:'PARZA',k:1,t:'NUMC',l:3,ds:'Contador de interlocutor'},{n:'KUNN2',t:'CHAR',l:10,ds:'Cliente interlocutor'}]}
+];
+const RELS=[
+ {from:'ZDGR2T001',ff:'MANDT',to:'T000',tf:'MANDT',card:'N:1',st:'asu',why:'Asumida: toda tabla dependiente de mandante valida contra T000.'},
+ {from:'ZDGR2T001',ff:'BUKRS',to:'T001',tf:'BUKRS',card:'N:1',st:'asu',why:'Asumida: mismo elemento de datos BUKRS; T001 es su tabla de verificación estándar.'},
+ {from:'T001',ff:'MANDT',to:'T000',tf:'MANDT',card:'N:1',st:'asu',why:'Estándar SAP: la sociedad pertenece a un mandante.'},
+ {from:'T001W',ff:'BWKEY',to:'T001',tf:'BUKRS',card:'N:1',st:'asu',why:'Asumida: el centro se asigna a una sociedad vía ámbito de valoración (T001W-BWKEY → T001K-BUKRS).'},
+ {from:'ZDGR2T001W',ff:'MANDT',to:'T000',tf:'MANDT',card:'N:1',st:'asu',why:'Asumida: toda tabla dependiente de mandante valida contra T000.'},
+ {from:'ZDGR2T001W',ff:'WERKS',to:'T001W',tf:'WERKS',card:'1:1',st:'asu',why:'Asumida: misma clave MANDT + WERKS (WERKS_D). Tabla de extensión de T001W: a lo sumo un registro Z por centro.'},
+ {from:'KNA1',ff:'MANDT',to:'T000',tf:'MANDT',card:'N:1',st:'ok',why:'Estándar SAP: el cliente pertenece a un mandante.'},
+ {from:'KNVV',ff:'KUNNR',to:'KNA1',tf:'KUNNR',card:'N:1',st:'ok',why:'Estándar SAP: un cliente tiene datos de ventas por área de ventas (VKORG + VTWEG + SPART).'},
+ {from:'KNVP',ff:'KUNNR',to:'KNVV',tf:'KUNNR',card:'N:1',st:'ok',why:'Estándar SAP: interlocutores por cliente y área de ventas (KUNNR + VKORG + VTWEG + SPART).'},
+ {from:'KNVP',ff:'KUNN2',to:'KNA1',tf:'KUNNR',card:'N:1',st:'ok',why:'Estándar SAP: el interlocutor (solicitante, destinatario, pagador) es otro cliente de KNA1.'},
+ {from:'KNVV',ff:'VKORG',to:'TVKO',tf:'VKORG',card:'N:1',st:'ok',why:'Estándar SAP: tabla de verificación de la organización de ventas.'},
+ {from:'TVKO',ff:'BUKRS',to:'T001',tf:'BUKRS',card:'N:1',st:'asu',why:'Asumida: conecta Datos Cliente con Estructura Organizacional; cada organización de ventas pertenece a una sociedad.'},
+ {from:'KNVV',ff:'VWERK',to:'T001W',tf:'WERKS',card:'N:1',st:'asu',why:'Asumida: el centro suministrador del cliente es un centro de T001W, y por lo tanto tiene parámetros en ZDGR2T001W.'},
+ {from:'ZDGR2PERFIL',ff:'MANDT',to:'T000',tf:'MANDT',card:'N:1',st:'asu',why:'Asumida: toda tabla dependiente de mandante valida contra T000.'},
+ {from:'ZDGR2PERFIL',ff:'ID',to:'KNA1',tf:'KUNNR',card:'1:1',st:'inf',why:'Inferida: no hay campo KUNNR. Cuando TIPOPERFIL = Cliente (Pedido), ID (CHAR 32) contendría el número de cliente KUNNR (CHAR 10); cuando es Demanda, el perfil no apunta a un cliente.'},
+ {from:'ZDGR2PERFIL',ff:'TIPOPERFIL',to:'ZDGR2TIPOPERFIL',tf:'TIPO',card:'N:1',st:'asu',why:'Asumida: tabla de verificación de TIPOPERFIL; ambos campos usan el elemento de datos ZDGR2TIPOPERF.'},
+ {from:'ZDGR2TIPOPERFIL',ff:'MANDT',to:'T000',tf:'MANDT',card:'N:1',st:'asu',why:'Asumida: toda tabla dependiente de mandante valida contra T000.'},
+ {from:'ZDGR2PERFIL',ff:'IDCONTACTO',to:'ZGGCONTACTO',tf:'ID',card:'N:1',st:'asu',why:'Asumida: mismo elemento de datos ZGGIDCONTACTO (NUMC 13). Cada perfil tiene un contacto.'},
+ {from:'ZGGCONTACTO',ff:'ERID',to:'ZGGPERSONA',tf:'ID',card:'N:1',st:'asu',why:'Asumida: mismo elemento ZGGIDPERSONA; persona que creó el contacto.'},
+ {from:'ZGGCONTACTO',ff:'AEID',to:'ZGGPERSONA',tf:'ID',card:'N:1',st:'asu',why:'Asumida: mismo elemento ZGGIDPERSONA; persona que modificó el contacto.'},
+ {from:'ZGGPERSONA',ff:'ERID',to:'ZGGPERSONA',tf:'ID',card:'N:1',st:'asu',why:'Asumida: autorreferencia; persona que creó el registro.'},
+ {from:'ZGGPERSONA',ff:'AEID',to:'ZGGPERSONA',tf:'ID',card:'N:1',st:'asu',why:'Asumida: autorreferencia; persona que modificó el registro.'},
+ {from:'ZGGPERSONA',ff:'MANDT',to:'T000',tf:'MANDT',card:'N:1',st:'asu',why:'Asumida: toda tabla dependiente de mandante valida contra T000.'},
+ {from:'ZGGCONTACTO',ff:'MANDT',to:'T000',tf:'MANDT',card:'N:1',st:'asu',why:'Asumida: toda tabla dependiente de mandante valida contra T000.'},
+ {from:'ZGGCONTACTOD',ff:'ID',to:'ZGGCONTACTO',tf:'ID',card:'1:1',st:'asu',why:'Asumida: misma clave MANDT + ID (ZGGIDCONTACTO). Cada contacto tiene a lo sumo una dirección.'},
+ {from:'ZGGCONTACTOD',ff:'MANDT',to:'T000',tf:'MANDT',card:'N:1',st:'asu',why:'Asumida: toda tabla dependiente de mandante valida contra T000.'},
+ {from:'ZGGCONTACTO',ff:'CODTIPCONTACTO',to:'ZGGTIPCONTACTO',tf:'CODIGO',card:'N:1',st:'asu',why:'Asumida: tabla de verificación de CODTIPCONTACTO; ambos campos usan el elemento de datos ZGGTIPCONCOD.'},
+ {from:'ZGGTIPCONTACTO',ff:'MANDT',to:'T000',tf:'MANDT',card:'N:1',st:'asu',why:'Asumida: toda tabla dependiente de mandante valida contra T000.'},
+ {from:'ZDGR2PERFILPDG',ff:'ID',to:'ZDGR2PERFIL',tf:'ID',card:'1:1',st:'asu',why:'Asumida: misma clave MANDT + ID (ZDGR2IDPERFIL). Extensión PDG del perfil: a lo sumo un registro por perfil.'},
+ {from:'ZDGR2PERFILPDG',ff:'MANDT',to:'T000',tf:'MANDT',card:'N:1',st:'asu',why:'Asumida: toda tabla dependiente de mandante valida contra T000.'},
+ {from:'ZDGR2CLTESAC',ff:'KUNNR',to:'KNVV',tf:'KUNNR',card:'1:1',st:'asu',why:'Asumida: misma clave que KNVV (KUNNR + VKORG + VTWEG + SPART). Tabla marca: si el registro existe, el cliente es de alto consumo en esa área de ventas.'},
+ {from:'ZDGR2CLTESAC',ff:'KUNNR',to:'KNA1',tf:'KUNNR',card:'N:1',st:'asu',why:'Asumida: KUNNR valida contra KNA1 (tabla de verificación estándar).'},
+ {from:'ZDGR2CLTESAC',ff:'VKORG',to:'TVKO',tf:'VKORG',card:'N:1',st:'asu',why:'Asumida: VKORG valida contra TVKO (tabla de verificación estándar).'},
+ {from:'ZDGR2CLTESAC',ff:'VTWEG',to:'TVTW',tf:'VTWEG',card:'N:1',st:'asu',why:'Asumida: VTWEG valida contra TVTW (tabla de verificación estándar).'},
+ {from:'ZDGR2CLTESAC',ff:'SPART',to:'TSPA',tf:'SPART',card:'N:1',st:'asu',why:'Asumida: SPART valida contra TSPA (tabla de verificación estándar).'},
+ {from:'ZDGR2CLTESAC',ff:'MANDT',to:'T000',tf:'MANDT',card:'N:1',st:'asu',why:'Asumida: toda tabla dependiente de mandante valida contra T000.'},
+ {from:'ZDGR2CAMIONES',ff:'KUNNR',to:'KNVV',tf:'KUNNR',card:'1:1',st:'asu',why:'Asumida: misma clave que KNVV (KUNNR + VKORG + VTWEG + SPART). Regla confirmada por el usuario: un camión por cliente y área de ventas (NID no es clave).'},
+ {from:'ZDGR2CAMIONES',ff:'KUNNR',to:'KNA1',tf:'KUNNR',card:'N:1',st:'asu',why:'Asumida: KUNNR valida contra el maestro de clientes KNA1 (tabla de verificación estándar).'},
+ {from:'ZDGR2CAMIONES',ff:'VKORG',to:'TVKO',tf:'VKORG',card:'N:1',st:'asu',why:'Asumida: VKORG valida contra TVKO (tabla de verificación estándar).'},
+ {from:'ZDGR2CAMIONES',ff:'VTWEG',to:'TVTW',tf:'VTWEG',card:'N:1',st:'asu',why:'Asumida: VTWEG valida contra TVTW (tabla de verificación estándar).'},
+ {from:'ZDGR2CAMIONES',ff:'SPART',to:'TSPA',tf:'SPART',card:'N:1',st:'asu',why:'Asumida: SPART valida contra TSPA (tabla de verificación estándar).'},
+ {from:'ZDGR2CAMIONES',ff:'MANDT',to:'T000',tf:'MANDT',card:'N:1',st:'asu',why:'Asumida: toda tabla dependiente de mandante valida contra T000.'},
+ {from:'ZDGR2CAMIONESPEG',ff:'SPART',to:'ZDGR2CAMIONES',tf:'SPART',card:'1:1',st:'asu',why:'Asumida: misma clave que ZDGR2CAMIONES (MANDT + KUNNR + VKORG + VTWEG + SPART). Pegasus es el cuentalitros que lleva el camión (Ri505), confirmado por el usuario.'},
+ {from:'ZDGR2CAMIONESPEG',ff:'KUNNR',to:'KNA1',tf:'KUNNR',card:'N:1',st:'asu',why:'Asumida: KUNNR valida contra KNA1 (tabla de verificación estándar).'},
+ {from:'ZDGR2CAMIONESPEG',ff:'VKORG',to:'TVKO',tf:'VKORG',card:'N:1',st:'asu',why:'Asumida: VKORG valida contra TVKO (tabla de verificación estándar).'},
+ {from:'ZDGR2CAMIONESPEG',ff:'VTWEG',to:'TVTW',tf:'VTWEG',card:'N:1',st:'asu',why:'Asumida: VTWEG valida contra TVTW (tabla de verificación estándar).'},
+ {from:'ZDGR2CAMIONESPEG',ff:'SPART',to:'TSPA',tf:'SPART',card:'N:1',st:'asu',why:'Asumida: SPART valida contra TSPA (tabla de verificación estándar).'},
+ {from:'ZDGR2CAMIONESPEG',ff:'MANDT',to:'T000',tf:'MANDT',card:'N:1',st:'asu',why:'Asumida: toda tabla dependiente de mandante valida contra T000.'},
+ {from:'ZDGRPEDIDO',ff:'WERKS',to:'ZDGR2T001W',tf:'WERKS',card:'N:1',st:'asu',why:'Asumida: el pedido se atiende desde un centro; toma sus parámetros (horarios, tiempos) de ZDGR2T001W.'},
+ {from:'ZDGRPEDIDO',ff:'WERKS',to:'T001W',tf:'WERKS',card:'N:1',st:'asu',why:'Asumida: WERKS_D valida contra T001W (tabla de verificación estándar).'},
+ {from:'ZDGRPEDIDO',ff:'IDCONTACTO',to:'ZGGCONTACTO',tf:'ID',card:'N:1',st:'asu',why:'Asumida: mismo elemento ZGGIDCONTACTO. Es el único vínculo del pedido con el cliente (contacto → perfil → cliente).'},
+ {from:'ZDGRPEDIDO',ff:'MANDT',to:'T000',tf:'MANDT',card:'N:1',st:'asu',why:'Asumida: toda tabla dependiente de mandante valida contra T000.'},
+ {from:'ZSATSIMPEDGRA',ff:'FOLIO',to:'ZDGRPEDIDO',tf:'NUMEROPEDIDO',card:'1:1',st:'ok',why:'Confirmada por el usuario: se relacionan por el folio (mismo elemento ZECORINTFOLIO013). Cada pedido tiene su simulación SAT.'},
+ {from:'ZSATSIMPEDGRAE',ff:'FOLIO',to:'ZSATSIMPEDGRA',tf:'FOLIO',card:'N:1',st:'asu',why:'Asumida: evolución de la simulación; clave FOLIO + SEC (una fila por cada cambio).'},
+ {from:'ZSATSIMPEDGRAED',ff:'SEC',to:'ZSATSIMPEDGRAE',tf:'SEC',card:'N:1',st:'asu',why:'Asumida: detalle por destinatario de cada evolución; clave FOLIO + SEC + KUNWE.'},
+ {from:'ZSATSIMPEDGRA',ff:'KUNNR',to:'KNVV',tf:'KUNNR',card:'N:1',st:'asu',why:'Asumida: KUNNR + VKORG + VTWEG + SPART forman el área de ventas del cliente en KNVV.'},
+ {from:'ZSATSIMPEDGRA',ff:'KUNNR',to:'KNA1',tf:'KUNNR',card:'N:1',st:'asu',why:'Asumida: KUNNR valida contra KNA1 (tabla de verificación estándar).'},
+ {from:'ZSATSIMPEDGRA',ff:'VKORG',to:'TVKO',tf:'VKORG',card:'N:1',st:'asu',why:'Asumida: VKORG valida contra TVKO (tabla de verificación estándar).'},
+ {from:'ZSATSIMPEDGRA',ff:'VTWEG',to:'TVTW',tf:'VTWEG',card:'N:1',st:'asu',why:'Asumida: VTWEG valida contra TVTW (tabla de verificación estándar).'},
+ {from:'ZSATSIMPEDGRA',ff:'SPART',to:'TSPA',tf:'SPART',card:'N:1',st:'asu',why:'Asumida: SPART valida contra TSPA (tabla de verificación estándar).'},
+ {from:'ZSATSIMPEDGRA',ff:'WERKS',to:'T001W',tf:'WERKS',card:'N:1',st:'asu',why:'Asumida: WERKS_D valida contra T001W.'},
+ {from:'ZSATSIMPEDGRAE',ff:'WERKS',to:'T001W',tf:'WERKS',card:'N:1',st:'asu',why:'Asumida: WERKS_D valida contra T001W.'},
+ {from:'ZSATSIMPEDGRAED',ff:'KUNWE',to:'KNA1',tf:'KUNNR',card:'N:1',st:'asu',why:'Asumida: el destinatario de mercancías es un cliente de KNA1.'},
+ {from:'ZSATSIMPEDGRAED',ff:'PEDIDOSAP',to:'VBAK',tf:'VBELN',card:'N:1',st:'asu',why:'Asumida: VBELN_VA valida contra la cabecera de documentos de ventas VBAK.'},
+ {from:'ZSATSIMPEDGRA',ff:'MANDT',to:'T000',tf:'MANDT',card:'N:1',st:'asu',why:'Asumida: toda tabla dependiente de mandante valida contra T000.'},
+ {from:'ZSATSIMPEDGRAE',ff:'MANDT',to:'T000',tf:'MANDT',card:'N:1',st:'asu',why:'Asumida: toda tabla dependiente de mandante valida contra T000.'},
+ {from:'ZSATSIMPEDGRAED',ff:'MANDT',to:'T000',tf:'MANDT',card:'N:1',st:'asu',why:'Asumida: toda tabla dependiente de mandante valida contra T000.'},
+ {from:'ZDGRPEDSTOCKCIA',ff:'NUMEROPEDIDO',to:'ZDGRPEDIDO',tf:'NUMEROPEDIDO',card:'1:1',st:'asu',why:'Asumida: misma clave que ZDGRPEDIDO. Tabla marca: si el pedido está aquí, se atiende con stock de la compañía.'},
+ {from:'ZDGRPEDSTOCKCIA',ff:'MANDT',to:'T000',tf:'MANDT',card:'N:1',st:'asu',why:'Asumida: toda tabla dependiente de mandante valida contra T000.'},
+ {from:'ZDGRPEDIDO',ff:'CODTIPATENCION',to:'ZDGRTIPOATENCION',tf:'CODIGO',card:'N:1',st:'asu',why:'Asumida: tabla de verificación del tipo de atención comercial (elemento ZDGRCODTIPATENCION).'},
+ {from:'ZSATSIMPEDGRA',ff:'CODTIPATENCION',to:'ZDGRTIPOATENCION',tf:'CODIGO',card:'N:1',st:'asu',why:'Asumida: mismo elemento ZDGRCODTIPATENCION que el pedido.'},
+ {from:'ZDGRTIPOATENCION',ff:'CODTIPPEDIDO',to:'ZDGRTIPOPEDIDO',tf:'CODIGO',card:'N:1',st:'asu',why:'Asumida: cada tipo de atención pertenece a un tipo de pedido (elemento ZDGRCODTIPPED).'},
+ {from:'ZDGRTIPOATENCION',ff:'MANDT',to:'T000',tf:'MANDT',card:'N:1',st:'asu',why:'Asumida: toda tabla dependiente de mandante valida contra T000.'},
+ {from:'ZDGRTIPOPEDIDO',ff:'MANDT',to:'T000',tf:'MANDT',card:'N:1',st:'asu',why:'Asumida: toda tabla dependiente de mandante valida contra T000.'},
+ {from:'ZDGR2PLANIFICA',ff:'WERKS',to:'ZDGR2T001W',tf:'WERKS',card:'N:1',st:'ok',why:'Confirmada por el usuario: la planificación (itinerario) se hace por centro y usa los parámetros de ZDGR2T001W.'},
+ {from:'ZDGR2PLANIFICA',ff:'WERKS',to:'T001W',tf:'WERKS',card:'N:1',st:'asu',why:'Asumida: WERKS_D valida contra T001W.'},
+ {from:'ZDGR2PLANIFICA',ff:'BUKRS',to:'ZDGR2T001',tf:'BUKRS',card:'N:1',st:'asu',why:'Asumida: mismo elemento BUKRS; la sociedad aporta sus parámetros de ZDGR2T001.'},
+ {from:'ZDGR2PLANIFICA',ff:'BUKRS',to:'T001',tf:'BUKRS',card:'N:1',st:'asu',why:'Asumida: BUKRS valida contra T001.'},
+ {from:'ZDGR2PLANIFICA',ff:'MANDT',to:'T000',tf:'MANDT',card:'N:1',st:'asu',why:'Asumida: toda tabla dependiente de mandante valida contra T000.'},
+ {from:'ZDGR2RUTA',ff:'IDITINERARIO',to:'ZDGR2PLANIFICA',tf:'IDITINERARIO',card:'N:1',st:'asu',why:'Asumida: cada itinerario (BUKRS + IDITINERARIO) tiene varias rutas, ordenadas por SEC.'},
+ {from:'ZDGR2RUTA',ff:'KUNNR',to:'ZDGR2CAMIONES',tf:'KUNNR',card:'N:1',st:'ok',why:'Confirmada por el usuario: por KUNNR + VKORG + VTWEG + SPART la ruta toma el camión del cliente.'},
+ {from:'ZDGR2RUTA',ff:'KUNNR',to:'KNVV',tf:'KUNNR',card:'N:1',st:'asu',why:'Asumida: KUNNR + VKORG + VTWEG + SPART forman el área de ventas del cliente en KNVV.'},
+ {from:'ZDGR2RUTA',ff:'KUNNR',to:'KNA1',tf:'KUNNR',card:'N:1',st:'asu',why:'Asumida: KUNNR valida contra KNA1 (tabla de verificación estándar).'},
+ {from:'ZDGR2RUTA',ff:'VKORG',to:'TVKO',tf:'VKORG',card:'N:1',st:'asu',why:'Asumida: VKORG valida contra TVKO (tabla de verificación estándar).'},
+ {from:'ZDGR2RUTA',ff:'VTWEG',to:'TVTW',tf:'VTWEG',card:'N:1',st:'asu',why:'Asumida: VTWEG valida contra TVTW (tabla de verificación estándar).'},
+ {from:'ZDGR2RUTA',ff:'SPART',to:'TSPA',tf:'SPART',card:'N:1',st:'asu',why:'Asumida: SPART valida contra TSPA (tabla de verificación estándar).'},
+ {from:'ZDGR2RUTA',ff:'BUKRS',to:'T001',tf:'BUKRS',card:'N:1',st:'asu',why:'Asumida: BUKRS valida contra T001.'},
+ {from:'ZDGR2RUTA',ff:'MANDT',to:'T000',tf:'MANDT',card:'N:1',st:'asu',why:'Asumida: toda tabla dependiente de mandante valida contra T000.'},
+ {from:'ZDGR2PARADA',ff:'SEC',to:'ZDGR2RUTA',tf:'SEC',card:'N:1',st:'ok',why:'Confirmada por el usuario: cada ruta (BUKRS + IDITINERARIO + SEC) tiene varias paradas.'},
+ {from:'ZDGR2PARADA',ff:'IDITINERARIO',to:'ZDGR2PLANIFICA',tf:'IDITINERARIO',card:'N:1',st:'ok',why:'Confirmada por el usuario: la parada pertenece al itinerario (BUKRS + IDITINERARIO).'},
+ {from:'ZDGR2PARADA',ff:'NUMEROPEDIDO',to:'ZDGRPEDIDO',tf:'NUMEROPEDIDO',card:'N:1',st:'ok',why:'Confirmada por el usuario: la parada atiende un pedido (folio ZECORINTFOLIO013). Es el vínculo entre Planificación y Demanda. Sólo las paradas ST llevan pedido; DE y RD (depósito) van sin pedido (confirmado), por eso la relación es opcional.'},
+ {from:'ZDGR2PARADA',ff:'BUKRS',to:'T001',tf:'BUKRS',card:'N:1',st:'asu',why:'Asumida: BUKRS valida contra T001.'},
+ {from:'ZDGR2PARADA',ff:'MANDT',to:'T000',tf:'MANDT',card:'N:1',st:'asu',why:'Asumida: toda tabla dependiente de mandante valida contra T000.'},
+ {from:'ZDGR2RUTAENTREGA',ff:'SEC',to:'ZDGR2RUTA',tf:'SEC',card:'1:1',st:'ok',why:'Confirmada por el usuario: misma clave que la ruta (BUKRS + IDITINERARIO + SEC); asocia la ruta con su entrega. Regla confirmada: sólo una entrega por ruta.'},
+ {from:'ZDGR2RUTAENTREGA',ff:'VBELN',to:'LIKP',tf:'VBELN',card:'N:1',st:'ok',why:'Confirmada por el usuario: VBELN_VL es la entrega SD (cabecera LIKP).'},
+ {from:'LIPS',ff:'VBELN',to:'ZDGR2RUTAENTREGA',tf:'VBELN',card:'N:1',st:'ok',why:'Confirmada por el usuario: las posiciones de la entrega asociada a la ruta están en LIPS (1:N).'},
+ {from:'LIPS',ff:'VBELN',to:'LIKP',tf:'VBELN',card:'N:1',st:'ok',why:'Estándar SAP: cada entrega tiene varias posiciones.'},
+ {from:'ZDGR2RUTAENTREGA',ff:'BUKRS',to:'T001',tf:'BUKRS',card:'N:1',st:'asu',why:'Asumida: BUKRS valida contra T001.'},
+ {from:'ZDGR2RUTAENTREGA',ff:'MANDT',to:'T000',tf:'MANDT',card:'N:1',st:'asu',why:'Asumida: toda tabla dependiente de mandante valida contra T000.'},
+ {from:'ZCTRL_GRANEL',ff:'VBELN',to:'ZDGR2RUTAENTREGA',tf:'VBELN',card:'N:1',st:'ok',why:'Confirmada por el usuario: la entrega de la ruta registra sus salidas y entradas de camión (clave VBELN + PATENTE).'},
+ {from:'ZCTRL_GRANEL',ff:'VBELN',to:'LIKP',tf:'VBELN',card:'N:1',st:'asu',why:'Asumida: VBELN_VL valida contra LIKP.'},
+ {from:'ZCTRL_GRANEL',ff:'VBELN2',to:'LIKP',tf:'VBELN',card:'N:1',st:'asu',why:'Asumida: segunda entrega (VBELN_VL) valida contra LIKP.'},
+ {from:'ZCTRL_GRANEL',ff:'PEDIDO',to:'VBAK',tf:'VBELN',card:'N:1',st:'asu',why:'Asumida: VBELN_VA valida contra VBAK.'},
+ {from:'ZCTRL_GRANEL',ff:'PEDIDO2',to:'VBAK',tf:'VBELN',card:'N:1',st:'asu',why:'Asumida: segundo pedido (VBELN_VA) valida contra VBAK.'},
+ {from:'ZCTRL_GRANEL',ff:'MBLNR_TS',to:'MKPF',tf:'MBLNR',card:'N:1',st:'asu',why:'Asumida: documento de material de salida (MBLNR_TS + MJAHR_TS) en MKPF.'},
+ {from:'ZCTRL_GRANEL',ff:'MBLNR_TE',to:'MKPF',tf:'MBLNR',card:'N:1',st:'asu',why:'Asumida: documento de material de entrada (MBLNR_TE + MJAHR_TE) en MKPF.'},
+ {from:'ZCTRL_GRANEL',ff:'MATNR',to:'MARA',tf:'MATNR',card:'N:1',st:'asu',why:'Asumida: MATNR valida contra MARA.'},
+ {from:'ZCTRL_GRANEL',ff:'MATNR_O',to:'MARA',tf:'MATNR',card:'N:1',st:'asu',why:'Asumida: material de origen valida contra MARA.'},
+ {from:'ZCTRL_GRANEL',ff:'DWERK',to:'T001W',tf:'WERKS',card:'N:1',st:'asu',why:'Asumida: WERKS_D valida contra T001W.'},
+ {from:'ZCTRL_GRANEL',ff:'CHOFER',to:'ZSD_CHOFER_GRAN',tf:'ZFICHA',card:'N:1',st:'asu',why:'Asumida: mismo elemento ZFICHA; el chofer del movimiento está en la tabla de choferes granel (la organización de ventas completa la clave).'},
+ {from:'ZCTRL_GRANEL',ff:'AYUDANTE',to:'ZSD_CHOFER_GRAN',tf:'ZFICHA',card:'N:1',st:'asu',why:'Asumida: mismo elemento ZFICHA; la tabla incluye ayudantes.'},
+ {from:'ZSD_CHOFER_GRAN',ff:'ORGANIZACION',to:'TVKO',tf:'VKORG',card:'N:1',st:'asu',why:'Asumida: VKORG valida contra TVKO.'},
+ {from:'ZSD_CHOFER_GRAN',ff:'ORGANIZACION',to:'T001W',tf:'VKORG',card:'N:M',st:'ok',why:'Pedida por el usuario: el chofer opera en los centros de su organización de ventas (no hay WERKS en la tabla; se une por T001W.VKORG).'},
+ {from:'ZSD_CHOFER_GRAN',ff:'ZONA',to:'T171',tf:'BZIRK',card:'N:1',st:'asu',why:'Asumida: BZIRK valida contra T171.'},
+ {from:'ZSD_CHOFER_GRAN',ff:'MANDT',to:'T000',tf:'MANDT',card:'N:1',st:'asu',why:'Asumida: toda tabla dependiente de mandante valida contra T000.'},
+ {from:'ZCTRL_GRANEL',ff:'MANDT',to:'T000',tf:'MANDT',card:'N:1',st:'asu',why:'Asumida: toda tabla dependiente de mandante valida contra T000.'},
+ {from:'ZDGR2T001',ff:'MATNR',to:'MARA',tf:'MATNR',card:'N:1',st:'ok',why:'Confirmada por el usuario: ZDGR2T001.MATNR referencia el maestro de materiales MARA.'}
+];
+const PEND=[
+ 'Contenido del include <b class="mono">ZDGR2ESTTIEMPOSATE</b> (estructura de tiempos de atención): enviar su captura en SE11 para expandir campos.',
+ '<b class="mono">UM</b> usa un elemento propio (CHAR 5) y no coincide con T006-MSEHI (UNIT 3): confirmar si valida contra una tabla Z de unidades.',
+ '<b class="mono">IDORGRUC</b> parece apuntar a una tabla de organizaciones: confirmar cuál cuando llegue.',
+ 'ZDGR2T001 y ZDGR2T001W comparten el include de tiempos y <b class="mono">TPOATEFIJOXEST</b>: parece un parámetro que el centro redefine sobre la sociedad. Confirmar la regla de prioridad (centro sobre sociedad).',
+ 'Relación <b class="mono">ZDGR2PERFIL.ID</b> → KNA1.KUNNR (inferida): confirmar si ID guarda el KUNNR cuando TIPOPERFIL es Cliente, o si existe otra tabla puente perfil–cliente.',
+ 'ZGGPERSONA sólo guarda ID y tipo (N/J): ¿dónde están nombre, RUT u otros datos de la persona? ¿Se relaciona con ZGGCONTACTO más allá de ERID/AEID?',
+ 'Contenido de ZGGTIPCONTACTO (códigos y descripciones de tipo de contacto) para documentar los valores.',
+ 'ZGGTIPCONTACTO usa el include de auditoría ZDCCM (sin ERID/AEID), mientras ZGGCONTACTO usa ZGGDCCM (con ID de persona): confirmar si el estándar de auditoría para HANA es uno solo.',
+ '<b class="mono">ZONA</b> (CHAR 20) no coincide con la zona de transporte estándar (TZONE, CHAR 10): confirmar si valida contra una tabla Z.',
+ 'Contenido de ZDGR2TIPOPERFIL (valores de TIPO, p. ej. Demanda / Cliente) y valores de <b class="mono">PROFILE_TYPE</b> y <b class="mono">TIPOVEHICULO</b>: enviar dominio o tabla de verificación.',
+ 'ZGGCONTACTOD: <b class="mono">IDCALLE</b> (ZGGIDCALLE, NUMC 13) e <b class="mono">IDCOMUNA</b> (ZGGIDCOMUNA, NUMC 10) apuntan a maestros GG de calles y comunas aún no recibidos.',
+ 'Valores de <b class="mono">CODTIPCALLE</b> y <b class="mono">CODCOMPNUMERO</b>: enviar dominio o tabla de verificación.',
+ 'LATITUD y LONGITUD (DEC 12,8) se replican como DECIMAL(12,8); evaluar si DevOps necesita un tipo geoespacial (ST_POINT) en HANA.',
+ 'ZDGR2PERFILPDG.<b class="mono">TIEMPOATEFIJO</b> repite el elemento de ZDGR2PERFIL.TIEMPOATENCION: confirmar cuál prevalece cuando existen ambos, y qué significa PDG.',
+ 'VEHICLE_TYPE y PROFILE_TYPE de ZDGR2CAMIONES usan los mismos elementos que TIPOVEHICULO y PROFILE_TYPE de ZDGR2PERFIL: falta la tabla de verificación de tipos de camión (ZDGR2_TIPOCAMION).',
+ '<b class="mono">DELCOSTPUM</b> usa ZDEC1E3D en ZDGR2CAMIONES y ZDGR2TPOPARADAUM en ZDGR2T001W (mismo DEC 4,3): confirmar si significan lo mismo.',
+ 'Valores de <b class="mono">TIPOUNIDAD</b> (NUMC 1) del cuentalitros Pegasus: enviar dominio o tabla de verificación.',
+ 'ZDGRPEDIDO no tiene KUNNR; el cliente se obtiene por el folio en ZSATSIMPEDGRA.KUNNR. Confirmar si IDCONTACTO del pedido siempre corresponde a ese cliente.',
+ 'ZDGRPEDSTOCKCIA: confirmar que la fila 1 (no visible en la captura) es MANDT, y qué proceso la llena.',
+ 'ZSATSIMPEDGRAED: valores de <b class="mono">MODALIDAD</b> (ZSATMODPEDIDO) y significado de <b class="mono">KATR2</b> en este proceso; PEDIDOSAT (NUMC 10) apunta a un sistema SAT externo.',
+ 'Las tablas SAT usan el include de auditoría ZDC0 (UEXNAM, DEXDAT, TEXDAT), distinto de ZGGDCCM y ZDCCM: suma al pendiente de unificar auditoría en HANA.',
+ 'Contenido de ZDGRTIPOATENCION y ZDGRTIPOPEDIDO (códigos y nombres) para documentar los valores. ZDGRPEDIDO: valores de <b class="mono">CRITERIOENVIOSTG</b>, y a qué maestro apunta <b class="mono">IDUBICGASCOSTG</b> (ubicación Gasco/STG).',
+ 'ZDGRPEDIDO guarda marcas de sincronización con BO y RoadNet (SINCRO-BO, SINCRO-RN, sesión RN): definir en el anteproyecto qué sistema es dueño de cada dato al replicar a HANA.',
+ 'ZDGR2PLANIFICA: la clave es BUKRS + IDITINERARIO y WERKS no es clave; confirmar que el centro pertenece a esa sociedad (T001W → T001K → BUKRS).',
+ 'ZDGR2RUTA: valores de <b class="mono">STATUS</b> (ZDGR2RUTASTATUS) e IDRUTA / IDIRUTA (R.UC).',
+ 'ZDGR2RUTAENTREGA: confirmar si la entrega se crea desde el pedido de la sección III (ZSATSIMPEDGRAED.PEDIDOSAP → VBAK → LIKP).',
+ 'ZCTRL_GRANEL: faltan los campos 39 a 65 (enviar la captura que sigue a FINAL_SN_TARA).',
+ 'ZCTRL_GRANEL: <b class="mono">PATENTE</b> (NAME1_GP, CHAR 35) no coincide con ZDGR2CAMIONES.NID (CHAR 18): confirmar cómo se identifica el camión. <b class="mono">CHOFER</b>/<b class="mono">AYUDANTE</b> (ZFICHA) → ZSD_CHOFER_GRAN, pero ZCTRL_GRANEL no tiene organización de ventas para completar la clave: confirmar.',
+ 'ZSD_CHOFER_GRAN: valores de <b class="mono">CLASIFICACION</b> (ZCLASCHOFERGRAN) y <b class="mono">TIPO</b> (ZTIPOFICHA). <b class="mono">PASSWORD</b> es dato sensible: definir si se replica a HANA o se enmascara.',
+ 'ZCTRL_GRANEL: los campos QUAN necesitan su unidad de referencia (pestaña Campos de moneda/cantidad). PESO1/PESO2 y CANTIDAD se guardan como texto: convertir a DECIMAL al replicar en HANA.',
+ 'KNVV.VWERK (centro suministrador) y TVKO.BUKRS conectan la sección II con la I. Confirmar si el proyecto usa ambos caminos o sólo uno.',
+ 'Confirmar qué funciones de interlocutor (PARVW: solicitante, destinatario, pagador, etc.) se replican desde KNVP.',
+ 'No hay vínculo directo entre ZDGR2T001 y ZDGR2T001W: se unen por T001W → T001K → T001 (centro → sociedad).',
+ '<b class="mono">MIN_VEHICLES</b> y <b class="mono">MAX_ROUTE_COST</b> usan elementos genéricos (INT4, INT2): documentar unidad y significado para el equipo de Desarrollo.',
+ '<b class="mono">DELCOSTPUM</b> (DEC 4,3) admite hasta 9,999: confirmar la unidad de tiempo.'
+];
+const HANA={CLNT:l=>`NVARCHAR(${l})`,CHAR:l=>`NVARCHAR(${l})`,NUMC:l=>`NVARCHAR(${l})`,CUKY:l=>`NVARCHAR(${l})`,UNIT:l=>`NVARCHAR(${l})`,LANG:()=>'NVARCHAR(1)',DATS:()=>'NVARCHAR(8)',TIMS:()=>'NVARCHAR(6)',INT1:()=>'TINYINT',INT2:()=>'SMALLINT',INT4:()=>'INTEGER',INT8:()=>'BIGINT',DEC:(l,d)=>`DECIMAL(${l},${d||0})`,CURR:(l,d)=>`DECIMAL(${l},${d||0})`,QUAN:(l,d)=>`DECIMAL(${l},${d||0})`,FLTP:()=>'DOUBLE',STRG:()=>'NCLOB',RAW:l=>`VARBINARY(${l})`,STRU:()=>'(include)'};
+const hana=f=>f.inc?(f.exp?'(include expandido)':'(include, se expande)'):(HANA[f.t]||(()=>'?'))(f.l,f.d);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=id=>document.getElementById(id);
+const board=$('board'),svg=$('svg'),view=$('view');
+let cur='all',sel='ZDGR2T001',zoom=1;
+const KEY='er-dgr2-pos-v26';
+let pos={};try{pos=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){pos={}}
+const P=t=>pos[t.id]||{x:t.x,y:t.y};
+const savePos=()=>{try{localStorage.setItem(KEY,JSON.stringify(pos))}catch(e){}};
+const secOf=id=>(TABLES.find(x=>x.id===id)||{}).sec;
+const rel=t=>RELS.some(r=>r.ff!=='MANDT'&&((r.from===t.id&&secOf(r.to)===cur)||(r.to===t.id&&secOf(r.from)===cur)));
+const visible=t=>t.sec?(cur==='all'||t.sec===cur||rel(t)):t.std?($('showStd').checked&&(cur==='all'||RELS.some(r=>(r.from===t.id&&secOf(r.to)===cur)||(r.to===t.id&&secOf(r.from)===cur)))):cur==='all';
+const zTables=()=>TABLES.filter(t=>!t.std);
+const dTables=()=>TABLES.filter(t=>!t.std||t.sec);
+
+function stats(){
+ const z=zTables();
+ const nf=z.reduce((a,t)=>a+t.fields.filter(f=>!f.inc).length,0);
+ $('stats').innerHTML=[[z.length,'Tablas Z'],[TABLES.length-z.length,'Tablas estándar'],[RELS.length,'Relaciones'],[RELS.filter(r=>r.st==='ok').length,'Confirmadas']].map(([v,l])=>`<div class="stat"><b>${v}</b><span>${l}</span></div>`).join('');
+}
+function tabs(){
+ const all=[{id:'all',name:'Todas las secciones'},...SECTIONS];
+ $('tabs').innerHTML=all.map(s=>`<button class="tab" aria-pressed="${s.id===cur}" data-s="${s.id}">${esc(s.name)}</button>`).join('');
+}
+function render(){
+ board.querySelectorAll('.ent,.zone').forEach(e=>e.remove());
+ SECTIONS.filter(s=>cur==='all'||s.id===cur).forEach(s=>{
+  const ts=TABLES.filter(t=>t.sec===s.id);
+  const xs=ts.map(t=>P(t).x),ys=ts.map(t=>P(t).y);
+  const z=document.createElement('div');z.className='zone';z.dataset.sec=s.id;
+  board.appendChild(z);z.innerHTML=`<span>${esc(s.name)}</span>`;
+ });
+ TABLES.filter(visible).forEach(t=>{
+  const p=P(t),e=document.createElement('div');
+  e.className='ent'+(t.std?' std':'')+(t.id===sel?' sel':'');e.id='e-'+t.id;e.tabIndex=0;
+  e.style.left=p.x+'px';e.style.top=p.y+'px';
+  e.setAttribute('aria-label',`Tabla ${t.id}, ${t.desc}`);
+  e.innerHTML=`<header><b>${esc(t.id)}</b><small>${esc(t.desc)}${t.std?' · SAP estándar':''}</small></header>`+
+   t.fields.map(f=>`<div class="row${f.inc?' inc':''}" id="f-${t.id}-${f.n.replace('.','_')}"><span class="k">${f.k?'PK':''}</span><span>${esc(f.n)}${f.inc?' <span style="color:var(--mut)">'+esc(f.de)+'</span>':''}</span><span class="t">${f.inc?'STRU':esc(f.t)+' '+f.l+(f.d?','+f.d:'')}</span></div>`).join('')+
+   (t.std||t.more?`<div class="row more"><span></span><span>${t.more||'Sólo claves'}</span><span></span></div>`:'');
+  board.appendChild(e);drag(e,t);
+  e.addEventListener('click',()=>{sel=t.id;mark();detail()});
+  e.addEventListener('keydown',ev=>{if(ev.key==='Enter'){sel=t.id;mark();detail()}});
+ });
+ links();
+}
+function zones(){
+ board.querySelectorAll('.zone').forEach(z=>{
+  const els=TABLES.filter(t=>t.sec===z.dataset.sec&&visible(t)).map(t=>$('e-'+t.id)).filter(Boolean);
+  if(!els.length){z.style.display='none';return}
+  let x1=1e9,y1=1e9,x2=0,y2=0;
+  els.forEach(e=>{x1=Math.min(x1,e.offsetLeft);y1=Math.min(y1,e.offsetTop);x2=Math.max(x2,e.offsetLeft+e.offsetWidth);y2=Math.max(y2,e.offsetTop+e.offsetHeight)});
+  Object.assign(z.style,{display:'',left:x1-30+'px',top:y1-36+'px',width:x2-x1+60+'px',height:y2-y1+66+'px'});
+ });
+}
+function anchor(t,f){
+ const e=$('e-'+t),r=$('f-'+t+'-'+f);if(!e||!r)return null;
+ return {l:e.offsetLeft,r:e.offsetLeft+e.offsetWidth,y:e.offsetTop+r.offsetTop+r.offsetHeight/2};
+}
+function links(){
+ zones();
+ let h='<g class="links">';
+ RELS.forEach(rl=>{
+  const a=anchor(rl.from,rl.ff),b=anchor(rl.to,rl.tf);if(!a||!b)return;
+  const same=Math.abs(a.l-b.l)<120;
+  let ax,bx,sa,sb;
+  if(same){ax=a.l;bx=b.l;sa=-1;sb=-1}else if(b.l>a.r-40){ax=a.r;bx=b.l;sa=1;sb=-1}else{ax=a.l;bx=b.r;sa=-1;sb=1}
+  const dx=same?60:Math.max(50,Math.abs(bx-ax)/2);
+  const c=rl.st==='inf'?'inf':'ok',col=rl.st==='inf'?'var(--acc)':'var(--ink)';
+  const op=rl.ff==='MANDT'?' opacity=".4"':'';
+  h+=`<g${op}>`;
+  h+=`<path class="${c}" d="M${ax} ${a.y}C${ax+sa*dx} ${a.y},${bx+sb*dx} ${b.y},${bx} ${b.y}"/>`;
+  h+=rl.card==='1:1'?`<path style="stroke:${col}" d="M${ax+sa*8} ${a.y-7}L${ax+sa*8} ${a.y+7}"/>`:`<path style="stroke:${col}" d="M${ax+sa*14} ${a.y}L${ax} ${a.y-7}M${ax+sa*14} ${a.y}L${ax} ${a.y+7}M${ax+sa*14} ${a.y}L${ax} ${a.y}"/>`;
+  h+=`<path style="stroke:${col}" d="M${bx+sb*8} ${b.y-7}L${bx+sb*8} ${b.y+7}M${bx+sb*14} ${b.y-7}L${bx+sb*14} ${b.y+7}"/>`;
+  if(!same&&!op)h+=`<text x="${(ax+bx)/2}" y="${(a.y+b.y)/2-8}" text-anchor="middle">${esc(rl.ff)} · ${rl.card}</text>`;
+  h+='</g>';
+ });
+ svg.innerHTML=h+'</g>';
+}
+function drag(e,t){
+ let sx,sy,ox,oy,on=false;
+ e.addEventListener('pointerdown',ev=>{if(ev.button)return;on=true;e.setPointerCapture(ev.pointerId);sx=ev.clientX;sy=ev.clientY;ox=e.offsetLeft;oy=e.offsetTop;e.style.cursor='grabbing'});
+ e.addEventListener('pointermove',ev=>{if(!on)return;const x=Math.max(0,Math.round(ox+(ev.clientX-sx)/zoom)),y=Math.max(20,Math.round(oy+(ev.clientY-sy)/zoom));e.style.left=x+'px';e.style.top=y+'px';pos[t.id]={x,y};links()});
+ e.addEventListener('pointerup',()=>{if(on){on=false;e.style.cursor='';savePos()}});
+}
+function mark(){document.querySelectorAll('.ent').forEach(e=>e.classList.toggle('sel',e.id==='e-'+sel))}
+function detail(){
+ const t=TABLES.find(x=>x.id===sel);if(!t){$('side').innerHTML='<p class="lead">Elegí una tabla del diagrama.</p>';return}
+ const rs=RELS.filter(r=>r.from===t.id||r.to===t.id);
+ const sec=SECTIONS.find(s=>s.id===t.sec);
+ $('side').innerHTML=`<h3>${esc(t.id)}</h3><p class="d">${esc(t.desc)}</p>
+ <dl><dt>Sección</dt><dd>${sec?esc(sec.name)+(t.std?' (SAP estándar)':''):'Referencia SAP estándar'}</dd><dt>Clave</dt><dd class="mono">${t.fields.filter(f=>f.k).map(f=>esc(f.n)).join(' + ')}</dd><dt>Campos</dt><dd>${t.fields.filter(f=>!f.inc).length}${t.fields.some(f=>f.inc)?' + include':''}</dd>${t.src?`<dt>Origen</dt><dd>${esc(t.src)}</dd>`:''}</dl>
+ ${rs.length?'<b style="font-size:14px">Relaciones</b>'+rs.map(r=>`<div class="note"><span class="mono">${esc(r.from)}.${esc(r.ff)} → ${esc(r.to)}.${esc(r.tf)}</span> (${r.card})<br>${esc(r.why)}</div>`).join(''):''}
+ ${t.fields.some(f=>f.inc&&!f.exp)?'<div class="note">Incluye una estructura cuyo detalle falta. Se expandirá con su captura.</div>':''}
+ ${t.std&&!t.sec?'<p class="d">Tabla estándar mostrada para ilustrar la integridad referencial. No se replica salvo que se defina en el anteproyecto.</p>':''}${t.std&&t.sec?'<p class="d">Tabla estándar de la sección; se muestran las claves y los campos de enlace. En HANA se replica con su estructura estándar (p. ej. vía SLT).</p>':''}`;
+}
+function tables(){
+ $('rels').innerHTML='<thead><tr><th>Origen</th><th>Destino</th><th>Card.</th><th>Estado</th><th>Motivo</th></tr></thead><tbody>'+
+  RELS.map(r=>`<tr><td class="m">${esc(r.from)}.${esc(r.ff)}</td><td class="m">${esc(r.to)}.${esc(r.tf)}</td><td>${r.card}</td><td><span class="pill ${r.st==='inf'?'inf':'ok'}">${r.st==='inf'?'Inferida':r.st==='asu'?'Asumida':'Confirmada'}</span></td><td>${esc(r.why)}</td></tr>`).join('')+'</tbody>';
+ $('pend').innerHTML=PEND.map(p=>`<li>${p}</li>`).join('');
+ $('dict').innerHTML='<thead><tr><th>Tabla</th><th>Campo</th><th>Clave</th><th>Elemento de datos</th><th>Tipo ABAP</th><th>Long.</th><th>Tipo HANA</th><th>Descripción</th></tr></thead><tbody>'+
+  dTables().flatMap(t=>t.fields.map(f=>`<tr><td class="m">${esc(t.id)}${t.std?' <span class="pill pend">estándar</span>':''}</td><td class="m">${esc(f.n)}</td><td>${f.k?'Sí':''}</td><td class="m">${esc(f.de||'')}</td><td class="m">${esc(f.t)}</td><td class="n">${f.l}${f.d?','+f.d:''}</td><td class="m">${esc(hana(f))}</td><td>${esc(f.ds)}</td></tr>`)).join('')+'</tbody>';
+ $('ddl').textContent=zTables().map(t=>{
+  const cols=t.fields.map(f=>f.inc?`  -- INCLUDE ${f.de}: ${f.ds}${f.exp?'':' (pendiente de expandir)'}`:`  "${f.n}" ${hana(f)}${f.k?' NOT NULL':''}${f.k?'':/^(INT|DEC|CURR|QUAN|FLTP)/.test(f.t)?' DEFAULT 0':f.t==='TIMS'?" DEFAULT '000000'":f.t==='DATS'?" DEFAULT '00000000'":f.t==='NUMC'?` DEFAULT '${'0'.repeat(f.l)}'`:" DEFAULT ''"},`);
+  const pk=t.fields.filter(f=>f.k).map(f=>`"${f.n}"`).join(', ');
+  return `-- ${t.desc}\nCREATE COLUMN TABLE "${t.id}" (\n${cols.join('\n')}\n  PRIMARY KEY (${pk})\n);`;
+ }).join('\n\n');
+}
+$('tabs').addEventListener('click',ev=>{const b=ev.target.closest('[data-s]');if(!b)return;cur=b.dataset.s;tabs();render();fit()});
+$('showStd').addEventListener('change',render);
+const setZ=z=>{zoom=Math.min(1.4,Math.max(.25,z));board.style.transform=`scale(${zoom})`};
+$('zi').onclick=()=>setZ(zoom+.1);$('zo').onclick=()=>setZ(zoom-.1);
+$('rst').onclick=()=>{pos={};savePos();render()};
+$('cp').onclick=async()=>{try{await navigator.clipboard.writeText($('ddl').textContent);$('cp').textContent='Copiado'}catch(e){$('cp').textContent='Seleccioná y copiá'}setTimeout(()=>$('cp').textContent='Copiar DDL',1800)};
+stats();tabs();render();detail();tables();
+const fitEls=()=>[...board.querySelectorAll('.ent')].filter(e=>cur==='all'||secOf(e.id.slice(2))===cur);
+const fit=()=>{let r=0,b=0;fitEls().forEach(e=>{r=Math.max(r,e.offsetLeft+e.offsetWidth);b=Math.max(b,e.offsetTop+e.offsetHeight)});let l=1e9,t=1e9;fitEls().forEach(e=>{l=Math.min(l,e.offsetLeft);t=Math.min(t,e.offsetTop)});l=Math.max(0,l-40);t=Math.max(0,t-50);setZ(Math.min(1,(view.clientWidth-20)/(r-l+40),(view.clientHeight-20)/(b-t+30)));view.scrollLeft=l*zoom;view.scrollTop=t*zoom};
+fit();$('fit').onclick=fit;
+const ro=new ResizeObserver(()=>links());ro.observe(board);
+document.fonts&&document.fonts.ready.then(links);
+}
+</script>
+</body>
+</html>
