@@ -381,7 +381,7 @@ const TABLES=[
   {n:'NUMEROPEDIDO',k:1,de:'ZECORINTFOLIO13',t:'NUMC',l:13,ds:'Correlativo Interno, Folio de 13 Posiciones'},
   {n:'SEC',k:1,de:'ZDGRSECDETPED',t:'NUMC',l:4,ds:'Secuencia Detalle Pedido'},
   {n:'WERKS',de:'WERKS_D',t:'CHAR',l:4,ds:'Centro'},
-  {n:'SORT2',de:'ZDGRSORT2',t:'CHAR',l:20,ds:'Sort 2'}]},
+  {n:'SORT2',de:'ZDGRSORT2',t:'CHAR',l:20,ds:'Serie del estanque atendido en el pedido (confirmado)'}]},
  {id:'ZDGRPEDSTOCKCIA',desc:'Pedido por Stock Cia',sec:'dem',x:90,y:1000,src:'SE11, tabla transparente activa (2 campos; la fila 1 no se ve en la captura, se asume MANDT)',fields:[
   {n:'MANDT',k:1,de:'MANDT',t:'CLNT',l:3,ds:'Mandante (asumido, fila no visible en la captura)'},
   {n:'NUMEROPEDIDO',k:1,de:'ZECORINTFOLIO013',t:'NUMC',l:13,ds:'Correlativo Interno, Folio de 13 Posiciones'}]},
@@ -660,7 +660,6 @@ const RELS=[
  {from:'ZDGR2T001',ff:'MATNR',to:'MARA',tf:'MATNR',card:'N:1',st:'ok',why:'Confirmada por el usuario: ZDGR2T001.MATNR referencia el maestro de materiales MARA.'}
 ];
 const PEND=[
- 'ZDGRPEDSTKCIADET: ¿qué guarda <b class="mono">SORT2</b>?',
  'Contenido del include <b class="mono">ZDGR2ESTTIEMPOSATE</b> (estructura de tiempos de atención): enviar su captura en SE11 para expandir campos.',
  '<b class="mono">UM</b> usa un elemento propio (CHAR 5) y no coincide con T006-MSEHI (UNIT 3): confirmar si valida contra una tabla Z de unidades.',
  '<b class="mono">IDORGRUC</b> parece apuntar a una tabla de organizaciones: confirmar cuál cuando llegue.',
