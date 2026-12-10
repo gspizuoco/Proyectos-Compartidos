@@ -738,14 +738,14 @@ function tables(){
  $('pend').innerHTML=PEND.map(p=>`<li>${p}</li>`).join('');
  $('dict').innerHTML='<thead><tr><th>Tabla</th><th>Campo</th><th>Clave</th><th>Elemento de datos</th><th>Tipo ABAP</th><th>Long.</th><th>Tipo HANA</th><th>Descripción</th></tr></thead><tbody>'+
   dTables().flatMap(t=>t.fields.map(f=>`<tr><td class="m">${esc(t.id)}${t.std?' <span class="pill pend">estándar</span>':''}</td><td class="m">${esc(f.n)}</td><td>${f.k?'Sí':''}</td><td class="m">${esc(f.de||'')}</td><td class="m">${esc(f.t)}</td><td class="n">${f.l}${f.d?','+f.d:''}</td><td class="m">${esc(hana(f))}</td><td>${esc(f.ds)}</td></tr>`)).join('')+'</tbody>';
- const SCH='SCH_GRANEL',SRC='<ESQUEMA_SAP>';
+ const SCH='SCH_GRANEL',SRC='SAPABAP1';
  const syn=TABLES.filter(t=>!t.hana).map(t=>`CREATE SYNONYM "${SCH}"."${t.id}" FOR "${SRC}"."${t.id}";${' '.repeat(Math.max(1,36-2*t.id.length))}-- ${t.desc}`);
  const nw=TABLES.filter(t=>t.hana).map(t=>{
   const cols=t.fields.map(f=>f.inc?`  -- INCLUDE ${f.de}: ${f.ds}${f.exp?'':' (pendiente de expandir)'}`:`  "${f.n}" ${hana(f)}${f.k?' NOT NULL':''}${f.k?'':/^(INT|DEC|CURR|QUAN|FLTP)/.test(f.t)?' DEFAULT 0':f.t==='TIMS'?" DEFAULT '000000'":f.t==='DATS'?" DEFAULT '00000000'":f.t==='NUMC'?` DEFAULT '${'0'.repeat(f.l)}'`:" DEFAULT ''"},`);
   const pk=t.fields.filter(f=>f.k).map(f=>`"${f.n}"`).join(', ');
   return `-- ${t.desc}\nCREATE COLUMN TABLE "${SCH}"."${t.id}" (\n${cols.join('\n')}\n  PRIMARY KEY (${pk})\n);`;
  });
- $('ddl').textContent=`-- Esquema del proyecto: ${SCH}\n-- ${SRC}: esquema SAP de origen de las tablas existentes (por confirmar)\n\n-- 1. Tablas SAP existentes: sinónimos en ${SCH} (${syn.length})\n${syn.join('\n')}\n\n-- 2. Tablas nuevas, sólo en HANA (${nw.length})\n${nw.length?nw.join('\n\n'):'-- (pendientes: llegan con las próximas capturas)'}`;
+ $('ddl').textContent=`-- Esquema del proyecto: ${SCH}\n-- ${SRC}: esquema SAP de origen de las tablas existentes (confirmado)\n\n-- 1. Tablas SAP existentes: sinónimos en ${SCH} (${syn.length})\n${syn.join('\n')}\n\n-- 2. Tablas nuevas, sólo en HANA (${nw.length})\n${nw.length?nw.join('\n\n'):'-- (pendientes: llegan con las próximas capturas)'}`;
 }
 $('tabs').addEventListener('click',ev=>{const b=ev.target.closest('[data-s]');if(!b)return;cur=b.dataset.s;tabs();render();fit()});
 $('showStd').addEventListener('change',render);
