@@ -14,7 +14,7 @@
    COLOUR aluminium ground, black ink, orange #ff4f00 pointer for keys and inferred links
    TYPE IBM Plex Sans 400-700 + IBM Plex Mono for field names and types
    LAYOUT title row with section tabs; canvas full width; detail panel beside on laptop, below on phone; dictionary, relations, DDL bands */
-:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--ink:light-dark(#0d0d0e,#ecedef);--mut:light-dark(#5b5f66,#9aa0a8);--card:light-dark(#fff,#1d1f22);--line:light-dark(#c9ccd1,#33363b);--acc:#ff4f00;--hd:light-dark(#0d0d0e,#2a2d31);--std:light-dark(#f4f5f6,#191b1e);--dot:light-dark(#cfd2d6,#26292d)}
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b0c0d);--ink:light-dark(#0d0d0e,#ecedef);--mut:light-dark(#5b5f66,#9aa0a8);--card:light-dark(#fff,#1d1f22);--line:light-dark(#c9ccd1,#33363b);--acc:#ff4f00;--hd:light-dark(#0d0d0e,#2a2d31);--std:light-dark(#f4f5f6,#191b1e);--dot:light-dark(#dfe1e4,#26292d)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
@@ -36,6 +36,7 @@ button:hover,.tab:hover{border-color:var(--ink)}
 button:focus-visible,.tab:focus-visible,.ent:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .tab[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .sp{flex:1}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}.seg button{border:0;border-radius:0;min-height:38px}.seg button+button{border-left:1px solid var(--line)}.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 label.ck{display:flex;gap:6px;align-items:center;font-size:14px;min-height:40px}
 .stage{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:16px}
 @media(max-width:900px){.stage{grid-template-columns:minmax(0,1fr)}}
@@ -107,6 +108,7 @@ footer{font-size:13px;color:var(--mut)}
 <div class="bar" role="toolbar" aria-label="Controles del diagrama">
 <div id="tabs" style="display:flex;gap:8px;flex-wrap:wrap"></div>
 <span class="sp"></span>
+<div class="seg" role="group" aria-label="Fondo"><button id="thL" aria-pressed="false">Fondo blanco</button><button id="thD" aria-pressed="false">Fondo negro</button></div>
 <label class="ck"><input type="checkbox" id="showStd" checked> Tablas SAP estándar</label>
 <button id="zo" aria-label="Alejar">−</button><button id="zi" aria-label="Acercar">+</button>
 <button id="fit">Ajustar</button><button id="rst">Reordenar</button>
@@ -747,6 +749,9 @@ $('zi').onclick=()=>setZ(zoom+.1);$('zo').onclick=()=>setZ(zoom-.1);
 $('rst').onclick=()=>{pos={};savePos();render()};
 $('cp').onclick=async()=>{try{await navigator.clipboard.writeText($('ddl').textContent);$('cp').textContent='Copiado'}catch(e){$('cp').textContent='Seleccioná y copiá'}setTimeout(()=>$('cp').textContent='Copiar DDL',1800)};
 stats();tabs();render();detail();tables();
+const setTh=m=>{document.documentElement.dataset.theme=m;$('thL').setAttribute('aria-pressed',m==='light');$('thD').setAttribute('aria-pressed',m==='dark');try{localStorage.setItem('er-theme',m)}catch(e){}links()};
+{let m=null;try{m=localStorage.getItem('er-theme')}catch(e){}setTh(m||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'))}
+$('thL').onclick=()=>setTh('light');$('thD').onclick=()=>setTh('dark');
 const fitEls=()=>[...board.querySelectorAll('.ent')].filter(e=>cur==='all'||secOf(e.id.slice(2))===cur);
 const fit=()=>{let r=0,b=0;fitEls().forEach(e=>{r=Math.max(r,e.offsetLeft+e.offsetWidth);b=Math.max(b,e.offsetTop+e.offsetHeight)});let l=1e9,t=1e9;fitEls().forEach(e=>{l=Math.min(l,e.offsetLeft);t=Math.min(t,e.offsetTop)});l=Math.max(0,l-40);t=Math.max(0,t-50);setZ(Math.min(1,(view.clientWidth-20)/(r-l+40),(view.clientHeight-20)/(b-t+30)));view.scrollLeft=l*zoom;view.scrollTop=t*zoom};
 fit();$('fit').onclick=fit;
