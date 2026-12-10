@@ -537,7 +537,7 @@ const RELS=[
  {from:'KNVP',ff:'KUNN2',to:'KNA1',tf:'KUNNR',card:'N:1',st:'ok',why:'Estándar SAP: el interlocutor (solicitante, destinatario, pagador) es otro cliente de KNA1.'},
  {from:'KNVV',ff:'VKORG',to:'TVKO',tf:'VKORG',card:'N:1',st:'ok',why:'Estándar SAP: tabla de verificación de la organización de ventas.'},
  {from:'TVKO',ff:'BUKRS',to:'T001',tf:'BUKRS',card:'1:1',st:'ok',why:'Confirmada por el usuario: en esta empresa la sociedad tiene una sola organización de ventas (T001 1:1 TVKO).'},
- {from:'T001W',ff:'VKORG',to:'TVKO',tf:'VKORG',card:'N:1',st:'ok',why:'Indicada por el usuario: una organización de ventas tiene muchos centros (TVKO 1:N T001W, vía T001W.VKORG).'},
+ {from:'T001W',ff:'VKORG',to:'TVKO',tf:'VKORG',card:'N:1',st:'ok',why:'Confirmada por el usuario: una organización de ventas tiene muchos centros (TVKO 1:N T001W, vía T001W.VKORG).'},
  {from:'KNVV',ff:'VWERK',to:'T001W',tf:'WERKS',card:'N:1',st:'asu',why:'Asumida: el centro suministrador del cliente es un centro de T001W, y por lo tanto tiene parámetros en ZDGR2T001W.'},
  {from:'ZDGR2PERFIL',ff:'MANDT',to:'T000',tf:'MANDT',card:'N:1',st:'asu',why:'Asumida: toda tabla dependiente de mandante valida contra T000.'},
  {from:'ZDGR2PERFIL',ff:'ID',to:'KNA1',tf:'KUNNR',card:'1:1',st:'inf',why:'Inferida: no hay campo KUNNR. Cuando TIPOPERFIL = Cliente (Pedido), ID (CHAR 32) contendría el número de cliente KUNNR (CHAR 10); cuando es Demanda, el perfil no apunta a un cliente.'},
