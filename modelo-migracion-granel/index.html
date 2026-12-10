@@ -51,6 +51,14 @@ label.ck{display:flex;gap:6px;align-items:center;font-size:14px;min-height:40px}
 .ent header{background:var(--hd);color:#fff;padding:8px 12px;border-radius:4px 4px 0 0}
 .ent.hana{border-color:var(--hana);border-width:2px}.ent.hana header{background:var(--hana)}
 .ent.std header{background:transparent;color:var(--ink);border-bottom:1px dashed var(--mut)}
+.ent header{position:relative;padding-right:40px!important}
+.tg{position:absolute;top:6px;right:6px;width:26px;height:26px;min-height:0;padding:0;display:grid;place-items:center;font:600 18px/1 "IBM Plex Mono",monospace;border:1px solid rgba(255,255,255,.35);background:transparent;color:#fff;border-radius:4px}
+.tg:hover{border-color:#fff;background:rgba(255,255,255,.12)}
+.ent.std .tg{color:var(--ink);border-color:var(--mut)}.ent.std .tg:hover{background:var(--line)}
+.ent.col .row{display:none}
+.ent:not(.col){z-index:2}.ent.sel{z-index:3}
+.ent.col header{border-radius:4px}
+.cnt{font-family:"IBM Plex Mono",monospace;opacity:.7}
 .ent header b{font-family:"IBM Plex Mono",monospace;font-size:14.5px;font-weight:600;display:block;letter-spacing:.01em}
 .ent header small{font-size:13px;opacity:.8}
 .row{display:grid;grid-template-columns:20px minmax(0,1fr) auto;gap:6px;align-items:center;padding:0 12px;height:28px;font:500 13px "IBM Plex Mono",monospace;border-top:1px solid var(--line)}
@@ -113,7 +121,7 @@ footer{font-size:13px;color:var(--mut)}
 <div class="seg" role="group" aria-label="Fondo"><button id="thL" aria-pressed="false">Fondo blanco</button><button id="thD" aria-pressed="false">Fondo negro</button></div>
 <label class="ck"><input type="checkbox" id="showStd" checked> Tablas SAP estándar</label>
 <button id="zo" aria-label="Alejar">−</button><button id="zi" aria-label="Acercar">+</button>
-<button id="fit">Ajustar</button><button id="rst">Reordenar</button>
+<button id="colAll">Contraer todas</button><button id="expAll">Expandir todas</button><button id="fit">Ajustar</button><button id="rst">Reordenar</button>
 </div>
 <div class="stage">
 <div>
@@ -704,6 +712,9 @@ let cur='all',sel='ZDGR2T001',zoom=1;
 const KEY='er-dgr2-pos-v27';
 let pos={};try{pos=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){pos={}}
 const P=t=>pos[t.id]||{x:t.x,y:t.y};
+let openT={},allOpen=false;try{const o=JSON.parse(localStorage.getItem('er-open')||'{}');openT=o.t||{};allOpen=!!o.a}catch(e){}
+const isOpen=id=>openT[id]!==undefined?openT[id]:allOpen;
+const saveOpen=()=>{try{localStorage.setItem('er-open',JSON.stringify({t:openT,a:allOpen}))}catch(e){}};
 const savePos=()=>{try{localStorage.setItem(KEY,JSON.stringify(pos))}catch(e){}};
 const secOf=id=>(TABLES.find(x=>x.id===id)||{}).sec;
 const rel=t=>RELS.some(r=>r.ff!=='MANDT'&&((r.from===t.id&&secOf(r.to)===cur)||(r.to===t.id&&secOf(r.from)===cur)));
@@ -730,13 +741,16 @@ function render(){
  });
  TABLES.filter(visible).forEach(t=>{
   const p=P(t),e=document.createElement('div');
-  e.className='ent'+(t.std?' std':'')+(t.hana?' hana':'')+(t.id===sel?' sel':'');e.id='e-'+t.id;e.tabIndex=0;
+  e.className='ent'+(t.std?' std':'')+(t.hana?' hana':'')+(isOpen(t.id)?'':' col')+(t.id===sel?' sel':'');e.id='e-'+t.id;e.tabIndex=0;
   e.style.left=p.x+'px';e.style.top=p.y+'px';
   e.setAttribute('aria-label',`Tabla ${t.id}, ${t.desc}`);
-  e.innerHTML=`<header><b>${esc(t.id)}</b><small>${esc(t.desc)}${t.std?' · SAP estándar':''}</small></header>`+
+  const nf=t.fields.filter(f=>!f.inc).length,op=isOpen(t.id);
+  e.innerHTML=`<header><b>${esc(t.id)}</b><small>${esc(t.desc)}${t.std?' · SAP estándar':''}<span class="cnt"> · ${nf} campos</span></small><button class="tg" aria-expanded="${op}" aria-label="${op?'Contraer':'Expandir'} ${esc(t.id)}" title="${op?'Contraer':'Ver campos'}">${op?'−':'+'}</button></header>`+
    t.fields.map(f=>`<div class="row${f.inc?' inc':''}" id="f-${t.id}-${f.n.replace('.','_')}"><span class="k">${f.k?'PK':''}</span><span>${esc(f.n)}${f.inc?' <span style="color:var(--mut)">'+esc(f.de)+'</span>':''}</span><span class="t">${f.inc?'STRU':esc(f.t)+' '+f.l+(f.d?','+f.d:'')}</span></div>`).join('')+
    (t.std||t.more?`<div class="row more"><span></span><span>${t.more||'Sólo claves'}</span><span></span></div>`:'');
   board.appendChild(e);drag(e,t);
+  const tg=e.querySelector('.tg');tg.addEventListener('pointerdown',ev=>ev.stopPropagation());
+  tg.addEventListener('click',ev=>{ev.stopPropagation();openT[t.id]=!isOpen(t.id);saveOpen();const o=isOpen(t.id);e.classList.toggle('col',!o);tg.textContent=o?'−':'+';tg.setAttribute('aria-expanded',o);tg.setAttribute('aria-label',(o?'Contraer ':'Expandir ')+t.id);tg.title=o?'Contraer':'Ver campos';links()});
   e.addEventListener('click',()=>{sel=t.id;mark();detail()});
   e.addEventListener('keydown',ev=>{if(ev.key==='Enter'){sel=t.id;mark();detail()}});
  });
@@ -753,6 +767,7 @@ function zones(){
 }
 function anchor(t,f){
  const e=$('e-'+t),r=$('f-'+t+'-'+f);if(!e||!r)return null;
+ if(e.classList.contains('col')){const h=e.querySelector('header');return {l:e.offsetLeft,r:e.offsetLeft+e.offsetWidth,y:e.offsetTop+h.offsetTop+h.offsetHeight/2}}
  return {l:e.offsetLeft,r:e.offsetLeft+e.offsetWidth,y:e.offsetTop+r.offsetTop+r.offsetHeight/2};
 }
 function links(){
@@ -811,6 +826,7 @@ $('tabs').addEventListener('click',ev=>{const b=ev.target.closest('[data-s]');if
 $('showStd').addEventListener('change',render);
 const setZ=z=>{zoom=Math.min(1.4,Math.max(.25,z));board.style.transform=`scale(${zoom})`};
 $('zi').onclick=()=>setZ(zoom+.1);$('zo').onclick=()=>setZ(zoom-.1);
+$('colAll').onclick=()=>{allOpen=false;openT={};saveOpen();render()};$('expAll').onclick=()=>{allOpen=true;openT={};saveOpen();render()};
 $('rst').onclick=()=>{pos={};savePos();render()};
 $('cp').onclick=async()=>{try{await navigator.clipboard.writeText($('ddl').textContent);$('cp').textContent='Copiado'}catch(e){$('cp').textContent='Seleccioná y copiá'}setTimeout(()=>$('cp').textContent='Copiar DDL',1800)};
 stats();tabs();render();detail();tables();
