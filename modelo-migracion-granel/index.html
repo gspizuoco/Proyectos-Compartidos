@@ -152,7 +152,7 @@ footer{font-size:13px;color:var(--mut)}
 <footer class="band" style="padding-top:0"><div class="wrap">Fuente: capturas SE11 del sistema origen. Las tablas SAP estándar se muestran con sus claves y campos de enlace (largos estándar ECC).</div></footer>
 <script>
 {
-const SECTIONS=[{id:'org',name:'I. Estructura Organizacional'},{id:'cli',name:'II. Datos Cliente y Camiones'},{id:'dem',name:'III. Demanda'},{id:'pla',name:'IV. Planificación'},{id:'ent',name:'V. Asociación Ruta-Entrega'}];
+const SECTIONS=[{id:'org',name:'I. Estructura Organizacional'},{id:'cli',name:'II. Datos Cliente y Camiones'},{id:'dem',name:'III. Demanda'},{id:'pla',name:'IV. Planificación'},{id:'ent',name:'V. Ruta-Entrega'},{id:'ate',name:'VI. Atención'}];
 const TABLES=[
  {id:'ZDGR2T001',desc:'DGr2, Sociedad',sec:'org',x:430,y:70,src:'SE11, tabla transparente activa',fields:[
   {n:'MANDT',k:1,de:'MANDT',t:'CLNT',l:3,ds:'Mandante'},
@@ -758,7 +758,7 @@ const setTh=m=>{document.documentElement.dataset.theme=m;$('thL').setAttribute('
 {let m=null;try{m=localStorage.getItem('er-theme')}catch(e){}setTh(m||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'))}
 $('thL').onclick=()=>setTh('light');$('thD').onclick=()=>setTh('dark');
 const fitEls=()=>[...board.querySelectorAll('.ent')].filter(e=>cur==='all'||secOf(e.id.slice(2))===cur);
-const fit=()=>{let r=0,b=0;fitEls().forEach(e=>{r=Math.max(r,e.offsetLeft+e.offsetWidth);b=Math.max(b,e.offsetTop+e.offsetHeight)});let l=1e9,t=1e9;fitEls().forEach(e=>{l=Math.min(l,e.offsetLeft);t=Math.min(t,e.offsetTop)});l=Math.max(0,l-40);t=Math.max(0,t-50);setZ(Math.min(1,(view.clientWidth-20)/(r-l+40),(view.clientHeight-20)/(b-t+30)));view.scrollLeft=l*zoom;view.scrollTop=t*zoom};
+const fit=()=>{if(!fitEls().length){setZ(1);view.scrollLeft=0;view.scrollTop=0;return}let r=0,b=0;fitEls().forEach(e=>{r=Math.max(r,e.offsetLeft+e.offsetWidth);b=Math.max(b,e.offsetTop+e.offsetHeight)});let l=1e9,t=1e9;fitEls().forEach(e=>{l=Math.min(l,e.offsetLeft);t=Math.min(t,e.offsetTop)});l=Math.max(0,l-40);t=Math.max(0,t-50);setZ(Math.min(1,(view.clientWidth-20)/(r-l+40),(view.clientHeight-20)/(b-t+30)));view.scrollLeft=l*zoom;view.scrollTop=t*zoom};
 fit();$('fit').onclick=fit;
 const ro=new ResizeObserver(()=>links());ro.observe(board);
 document.fonts&&document.fonts.ready.then(links);

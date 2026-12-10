@@ -6,6 +6,7 @@ Diagrama entidad-relación interactivo de las tablas SAP Z (SE11) que se reutili
 - II. Datos Cliente y Camiones
 - III. Demanda
 - IV. Planificación
-- V. Asociación Ruta-Entrega
+- V. Ruta-Entrega
+- VI. Atención
 
 Abrir `index.html` en un navegador. La página incluye el diagrama (tablas arrastrables), las relaciones entre tablas, los pendientes por confirmar, el diccionario de datos con el mapeo ABAP → HANA y el DDL propuesto para SAP HANA.
