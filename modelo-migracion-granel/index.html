@@ -506,11 +506,11 @@ const TABLES=[
   {n:'STATUS',de:'ZSTATUS_GRANEL',t:'CHAR',l:1,ds:'Estado del movimiento del camión granelero: 0 = Salió, 1 = Entró'},
   {n:'DWERK',de:'WERKS_D',t:'CHAR',l:4,ds:'Centro'},
   {n:'FINAL_SN_TARA',de:'ZCANTIDAD',t:'QUAN',l:15,d:3,ds:'Cantidad (final sin tara)'}]},
- {id:'T000',desc:'Mandantes',std:1,x:90,y:40,fields:[{n:'MANDT',k:1,t:'CLNT',l:3,ds:'Mandante'}]},
- {id:'T001',desc:'Sociedades',std:1,x:90,y:200,fields:[{n:'MANDT',k:1,t:'CLNT',l:3,ds:'Mandante'},{n:'BUKRS',k:1,t:'CHAR',l:4,ds:'Sociedad'}]},
- {id:'T001W',desc:'Centros',std:1,x:90,y:440,fields:[{n:'MANDT',k:1,t:'CLNT',l:3,ds:'Mandante'},{n:'WERKS',k:1,t:'CHAR',l:4,ds:'Centro'},{n:'BWKEY',t:'CHAR',l:4,ds:'Ámbito de valoración (→ T001K-BUKRS)'},{n:'VKORG',t:'CHAR',l:4,ds:'Org. ventas del centro (→ TVKO)'}]},
- {id:'MARA',desc:'Datos generales de material',std:1,x:830,y:40,fields:[{n:'MANDT',k:1,t:'CLNT',l:3,ds:'Mandante'},{n:'MATNR',k:1,t:'CHAR',l:18,ds:'Número de material'}]},
- {id:'TVKO',desc:'Organización de ventas',std:1,x:830,y:300,fields:[{n:'MANDT',k:1,t:'CLNT',l:3,ds:'Mandante'},{n:'VKORG',k:1,t:'CHAR',l:4,ds:'Organización de ventas'},{n:'BUKRS',t:'CHAR',l:4,ds:'Sociedad de la organización de ventas'}]},
+ {id:'T000',show:['org'],desc:'Mandantes',std:1,x:90,y:40,fields:[{n:'MANDT',k:1,t:'CLNT',l:3,ds:'Mandante'}]},
+ {id:'T001',show:['org'],desc:'Sociedades',std:1,x:90,y:200,fields:[{n:'MANDT',k:1,t:'CLNT',l:3,ds:'Mandante'},{n:'BUKRS',k:1,t:'CHAR',l:4,ds:'Sociedad'}]},
+ {id:'T001W',show:['org'],desc:'Centros',std:1,x:90,y:440,fields:[{n:'MANDT',k:1,t:'CLNT',l:3,ds:'Mandante'},{n:'WERKS',k:1,t:'CHAR',l:4,ds:'Centro'},{n:'BWKEY',t:'CHAR',l:4,ds:'Ámbito de valoración (→ T001K-BUKRS)'},{n:'VKORG',t:'CHAR',l:4,ds:'Org. ventas del centro (→ TVKO)'}]},
+ {id:'MARA',show:['org'],desc:'Datos generales de material',std:1,x:830,y:40,fields:[{n:'MANDT',k:1,t:'CLNT',l:3,ds:'Mandante'},{n:'MATNR',k:1,t:'CHAR',l:18,ds:'Número de material'}]},
+ {id:'TVKO',desc:'Organización de ventas',std:1,show:['org'],x:830,y:300,fields:[{n:'MANDT',k:1,t:'CLNT',l:3,ds:'Mandante'},{n:'VKORG',k:1,t:'CHAR',l:4,ds:'Organización de ventas'},{n:'BUKRS',t:'CHAR',l:4,ds:'Sociedad de la organización de ventas'}]},
  {id:'TVTW',desc:'Canales de distribución',std:1,x:830,y:560,fields:[{n:'MANDT',k:1,t:'CLNT',l:3,ds:'Mandante'},{n:'VTWEG',k:1,t:'CHAR',l:2,ds:'Canal de distribución'}]},
  {id:'TSPA',desc:'Sectores',std:1,x:830,y:730,fields:[{n:'MANDT',k:1,t:'CLNT',l:3,ds:'Mandante'},{n:'SPART',k:1,t:'CHAR',l:2,ds:'Sector'}]},
  {id:'VBAK',desc:'Documento de ventas: cabecera',std:1,x:90,y:1820,fields:[{n:'MANDT',k:1,t:'CLNT',l:3,ds:'Mandante'},{n:'VBELN',k:1,t:'CHAR',l:10,ds:'Documento de ventas'}]},
@@ -536,7 +536,8 @@ const RELS=[
  {from:'KNVP',ff:'KUNNR',to:'KNVV',tf:'KUNNR',card:'N:1',st:'ok',why:'Estándar SAP: interlocutores por cliente y área de ventas (KUNNR + VKORG + VTWEG + SPART).'},
  {from:'KNVP',ff:'KUNN2',to:'KNA1',tf:'KUNNR',card:'N:1',st:'ok',why:'Estándar SAP: el interlocutor (solicitante, destinatario, pagador) es otro cliente de KNA1.'},
  {from:'KNVV',ff:'VKORG',to:'TVKO',tf:'VKORG',card:'N:1',st:'ok',why:'Estándar SAP: tabla de verificación de la organización de ventas.'},
- {from:'TVKO',ff:'BUKRS',to:'T001',tf:'BUKRS',card:'N:1',st:'asu',why:'Asumida: conecta Datos Cliente con Estructura Organizacional; cada organización de ventas pertenece a una sociedad.'},
+ {from:'TVKO',ff:'BUKRS',to:'T001',tf:'BUKRS',card:'1:1',st:'ok',why:'Confirmada por el usuario: en esta empresa la sociedad tiene una sola organización de ventas (T001 1:1 TVKO).'},
+ {from:'T001W',ff:'VKORG',to:'TVKO',tf:'VKORG',card:'N:1',st:'ok',why:'Indicada por el usuario: una organización de ventas tiene muchos centros (TVKO 1:N T001W, vía T001W.VKORG).'},
  {from:'KNVV',ff:'VWERK',to:'T001W',tf:'WERKS',card:'N:1',st:'asu',why:'Asumida: el centro suministrador del cliente es un centro de T001W, y por lo tanto tiene parámetros en ZDGR2T001W.'},
  {from:'ZDGR2PERFIL',ff:'MANDT',to:'T000',tf:'MANDT',card:'N:1',st:'asu',why:'Asumida: toda tabla dependiente de mandante valida contra T000.'},
  {from:'ZDGR2PERFIL',ff:'ID',to:'KNA1',tf:'KUNNR',card:'1:1',st:'inf',why:'Inferida: no hay campo KUNNR. Cuando TIPOPERFIL = Cliente (Pedido), ID (CHAR 32) contendría el número de cliente KUNNR (CHAR 10); cuando es Demanda, el perfil no apunta a un cliente.'},
@@ -718,7 +719,7 @@ const saveOpen=()=>{try{localStorage.setItem('er-open',JSON.stringify({t:openT,a
 const savePos=()=>{try{localStorage.setItem(KEY,JSON.stringify(pos))}catch(e){}};
 const secOf=id=>(TABLES.find(x=>x.id===id)||{}).sec;
 const rel=t=>RELS.some(r=>r.ff!=='MANDT'&&((r.from===t.id&&secOf(r.to)===cur)||(r.to===t.id&&secOf(r.from)===cur)));
-const visible=t=>t.sec?(cur==='all'||t.sec===cur||rel(t)):t.std?($('showStd').checked&&(cur==='all'||RELS.some(r=>(r.from===t.id&&secOf(r.to)===cur)||(r.to===t.id&&secOf(r.from)===cur)))):cur==='all';
+const visible=t=>t.sec?(cur==='all'||t.sec===cur||rel(t)):t.std?($('showStd').checked&&(cur==='all'||(t.show||[]).includes(cur)||RELS.some(r=>(r.from===t.id&&secOf(r.to)===cur)||(r.to===t.id&&secOf(r.from)===cur)))):cur==='all';
 const zTables=()=>TABLES.filter(t=>!t.std);
 const dTables=()=>TABLES.filter(t=>!t.std||t.sec);
 
@@ -833,7 +834,7 @@ stats();tabs();render();detail();tables();
 const setTh=m=>{document.documentElement.dataset.theme=m;$('thL').setAttribute('aria-pressed',m==='light');$('thD').setAttribute('aria-pressed',m==='dark');try{localStorage.setItem('er-theme',m)}catch(e){}links()};
 {let m=null;try{m=localStorage.getItem('er-theme')}catch(e){}setTh(m||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'))}
 $('thL').onclick=()=>setTh('light');$('thD').onclick=()=>setTh('dark');
-const fitEls=()=>[...board.querySelectorAll('.ent')].filter(e=>cur==='all'||secOf(e.id.slice(2))===cur);
+const fitEls=()=>[...board.querySelectorAll('.ent')].filter(e=>{const id=e.id.slice(2),t=TABLES.find(x=>x.id===id);return cur==='all'||secOf(id)===cur||(t&&(t.show||[]).includes(cur))});
 const fit=()=>{if(!fitEls().length){setZ(1);view.scrollLeft=0;view.scrollTop=0;return}let r=0,b=0;fitEls().forEach(e=>{r=Math.max(r,e.offsetLeft+e.offsetWidth);b=Math.max(b,e.offsetTop+e.offsetHeight)});let l=1e9,t=1e9;fitEls().forEach(e=>{l=Math.min(l,e.offsetLeft);t=Math.min(t,e.offsetTop)});l=Math.max(0,l-40);t=Math.max(0,t-50);setZ(Math.min(1,(view.clientWidth-20)/(r-l+40),(view.clientHeight-20)/(b-t+30)));view.scrollLeft=l*zoom;view.scrollTop=t*zoom};
 fit();$('fit').onclick=fit;
 const ro=new ResizeObserver(()=>links());ro.observe(board);
