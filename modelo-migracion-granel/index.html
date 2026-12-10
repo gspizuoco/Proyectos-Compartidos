@@ -344,8 +344,8 @@ const TABLES=[
   {n:'KUNWE',k:1,de:'KUNWE',t:'CHAR',l:10,ds:'Destinatario de mercancías'},
   {n:'PJEINICIAL',de:'ZNUMC02ALPHA',t:'NUMC',l:2,ds:'Numérico de 2 posiciones (porcentaje inicial)'},
   {n:'LITROS',de:'ZNUMC06ALPHA',t:'NUMC',l:6,ds:'Numérico de 6 posiciones (litros)'},
-  {n:'MODALIDAD',de:'ZSATMODPEDIDO',t:'CHAR',l:1,ds:'SATr3, Modalidad de Pedido'},
-  {n:'KATR2',de:'KATR2',t:'CHAR',l:2,ds:'Atributo 2'},
+  {n:'MODALIDAD',de:'ZSATMODPEDIDO',t:'CHAR',l:1,ds:'SATr3, Modalidad de pedido (X Express, D Express Diferido, N Normal, I Inteligente)'},
+  {n:'KATR2',de:'KATR2',t:'CHAR',l:2,ds:'Atributo 2 del cliente (KNA1-KATR2)'},
   {n:'PEDIDOSAP',de:'VBELN_VA',t:'CHAR',l:10,ds:'Documento de ventas'}]},
  {id:'ZDGRPEDCLTE',desc:'Pedido por Cliente',sec:'dem',x:90,y:2040,src:'SE11, tabla transparente activa (10 campos)',fields:[
   {n:'MANDT',k:1,de:'MANDT',t:'CLNT',l:3,ds:'Mandante'},
@@ -356,7 +356,7 @@ const TABLES=[
   {n:'SPART',de:'SPART',t:'CHAR',l:2,ds:'Sector'},
   {n:'PEDIDOSAT',de:'ZEPEDIDOSAT',t:'NUMC',l:10,ds:'Pedido SAT'},
   {n:'NUMEROFACTURASAP',de:'ZDGRNUMFACTSAP',t:'CHAR',l:10,ds:'Número de factura SAP'},
-  {n:'MONTOFACTURASAP',de:'ZRFCINTNUMC',t:'NUMC',l:24,ds:'NUMC para traspasar entero a RFC (monto factura)'},
+  {n:'MONTOFACTURASAP',de:'ZRFCINTNUMC',t:'NUMC',l:24,hx:'NVARCHAR(10)',ds:'Monto factura (NUMC 24 en SAP; en HANA CHAR 10, confirmado)'},
   {n:'ZTERM',de:'DZTERM',t:'CHAR',l:4,ds:'Clave de condiciones de pago'}]},
  {id:'ZDGRPEDCLTEDTLLE',desc:'Detalle del Pedido del Cliente (estanques a cargar y litros)',sec:'dem',x:430,y:1900,src:'SE11, tabla transparente activa (11 campos)',fields:[
   {n:'MANDT',k:1,de:'MANDT',t:'CLNT',l:3,ds:'Mandante'},
@@ -368,8 +368,8 @@ const TABLES=[
   {n:'SPART',de:'SPART',t:'CHAR',l:2,ds:'Sector'},
   {n:'PARVW',de:'PARVW',t:'CHAR',l:2,ds:'Función de interlocutor'},
   {n:'PARZA',de:'PARZA',t:'NUMC',l:3,ds:'Contador de interlocutor'},
-  {n:'MODALIDAD',de:'ZSATMODPEDIDO',t:'CHAR',l:1,ds:'SATr3, Modalidad de pedido'},
-  {n:'KATR2',de:'KATR2',t:'CHAR',l:2,ds:'Atributo 2'}]},
+  {n:'MODALIDAD',de:'ZSATMODPEDIDO',t:'CHAR',l:1,ds:'SATr3, Modalidad de pedido (X Express, D Express Diferido, N Normal, I Inteligente)'},
+  {n:'KATR2',de:'KATR2',t:'CHAR',l:2,ds:'Atributo 2 del cliente (KNA1-KATR2)'}]},
  {id:'ZDGRPEDIDODETALL',desc:'Pedido detalle',sec:'dem',x:430,y:1660,src:'SE11, tabla transparente activa (5 campos)',fields:[
   {n:'MANDT',k:1,de:'MANDT',t:'CLNT',l:3,ds:'Mandante'},
   {n:'NUMEROPEDIDO',k:1,de:'ZECORINTFOLIO13',t:'NUMC',l:13,ds:'Correlativo Interno, Folio de 13 Posiciones'},
@@ -512,7 +512,7 @@ const TABLES=[
  {id:'T052',desc:'Condiciones de pago',std:1,x:830,y:2200,fields:[{n:'MANDT',k:1,t:'CLNT',l:3,ds:'Mandante'},{n:'ZTERM',k:1,t:'CHAR',l:4,ds:'Clave de condiciones de pago'},{n:'ZTAGG',k:1,t:'NUMC',l:2,ds:'Día límite'}]},
  {id:'VBRK',desc:'Factura: cabecera',std:1,x:830,y:2400,fields:[{n:'MANDT',k:1,t:'CLNT',l:3,ds:'Mandante'},{n:'VBELN',k:1,t:'CHAR',l:10,ds:'Factura'}]},
  {id:'MKPF',desc:'Documento de material: cabecera',std:1,x:1880,y:2560,fields:[{n:'MANDT',k:1,t:'CLNT',l:3,ds:'Mandante'},{n:'MBLNR',k:1,t:'CHAR',l:10,ds:'Número de documento material'},{n:'MJAHR',k:1,t:'NUMC',l:4,ds:'Ejercicio del documento de material'}]},
- {id:'KNA1',desc:'Maestro de clientes, datos generales',std:1,sec:'cli',x:1180,y:70,more:'Claves y campos de enlace',fields:[{n:'MANDT',k:1,t:'CLNT',l:3,ds:'Mandante'},{n:'KUNNR',k:1,t:'CHAR',l:10,ds:'Número de cliente'},{n:'NAME1',t:'CHAR',l:35,ds:'Nombre'},{n:'LAND1',t:'CHAR',l:3,ds:'País'},{n:'STCD1',t:'CHAR',l:16,ds:'Número de identificación fiscal 1'},{n:'KTOKD',t:'CHAR',l:4,ds:'Grupo de cuentas deudor'}]},
+ {id:'KNA1',desc:'Maestro de clientes, datos generales',std:1,sec:'cli',x:1180,y:70,more:'Claves y campos de enlace',fields:[{n:'MANDT',k:1,t:'CLNT',l:3,ds:'Mandante'},{n:'KUNNR',k:1,t:'CHAR',l:10,ds:'Número de cliente'},{n:'NAME1',t:'CHAR',l:35,ds:'Nombre'},{n:'LAND1',t:'CHAR',l:3,ds:'País'},{n:'STCD1',t:'CHAR',l:16,ds:'Número de identificación fiscal 1'},{n:'KATR2',t:'CHAR',l:2,ds:'Atributo 2 del cliente'},{n:'KTOKD',t:'CHAR',l:4,ds:'Grupo de cuentas deudor'}]},
  {id:'KNVV',desc:'Maestro de clientes, datos de ventas',std:1,sec:'cli',x:1180,y:390,more:'Claves y campos de enlace',fields:[{n:'MANDT',k:1,t:'CLNT',l:3,ds:'Mandante'},{n:'KUNNR',k:1,t:'CHAR',l:10,ds:'Número de cliente'},{n:'VKORG',k:1,t:'CHAR',l:4,ds:'Organización de ventas'},{n:'VTWEG',k:1,t:'CHAR',l:2,ds:'Canal de distribución'},{n:'SPART',k:1,t:'CHAR',l:2,ds:'Sector'},{n:'VWERK',t:'CHAR',l:4,ds:'Centro suministrador'}]},
  {id:'KNVP',desc:'Maestro de clientes, interlocutores',std:1,sec:'cli',x:1180,y:700,more:'Claves y campos de enlace',fields:[{n:'MANDT',k:1,t:'CLNT',l:3,ds:'Mandante'},{n:'KUNNR',k:1,t:'CHAR',l:10,ds:'Número de cliente'},{n:'VKORG',k:1,t:'CHAR',l:4,ds:'Organización de ventas'},{n:'VTWEG',k:1,t:'CHAR',l:2,ds:'Canal de distribución'},{n:'SPART',k:1,t:'CHAR',l:2,ds:'Sector'},{n:'PARVW',k:1,t:'CHAR',l:2,ds:'Función de interlocutor'},{n:'PARZA',k:1,t:'NUMC',l:3,ds:'Contador de interlocutor'},{n:'KUNN2',t:'CHAR',l:10,ds:'Cliente interlocutor'}]}
 ];
@@ -591,7 +591,10 @@ const RELS=[
  {from:'ZDGRPEDCLTE',ff:'VTWEG',to:'TVTW',tf:'VTWEG',card:'N:1',st:'asu',why:'Asumida: VTWEG valida contra TVTW.'},
  {from:'ZDGRPEDCLTE',ff:'SPART',to:'TSPA',tf:'SPART',card:'N:1',st:'asu',why:'Asumida: SPART valida contra TSPA.'},
  {from:'ZDGRPEDCLTE',ff:'ZTERM',to:'T052',tf:'ZTERM',card:'N:1',st:'asu',why:'Asumida: DZTERM valida contra T052.'},
- {from:'ZDGRPEDCLTE',ff:'NUMEROFACTURASAP',to:'VBRK',tf:'VBELN',card:'N:1',st:'inf',why:'Inferida por nombre y largo (CHAR 10): número de factura SAP; confirmar.'},
+ {from:'ZDGRPEDCLTE',ff:'NUMEROFACTURASAP',to:'VBRK',tf:'VBELN',card:'N:1',st:'ok',why:'Confirmada por el usuario: número de factura SAP (VBRK).'},
+ {from:'ZDGRPEDCLTE',ff:'PEDIDOSAT',to:'ZSATSIMPEDGRA',tf:'PEDIDOSAT',card:'1:1',st:'ok',why:'Confirmada por el usuario: el pedido SAT del cliente es el de la simulación SATr3 (ZSATSIMPEDGRA.PEDIDOSAT).'},
+ {from:'ZDGRPEDCLTEDTLLE',ff:'KATR2',to:'KNA1',tf:'KATR2',card:'N:1',st:'ok',why:'Confirmada por el usuario: KATR2 es un atributo del cliente (KNA1).'},
+ {from:'ZSATSIMPEDGRAED',ff:'KATR2',to:'KNA1',tf:'KATR2',card:'N:1',st:'ok',why:'Confirmada por el usuario: KATR2 es un atributo del cliente (KNA1).'},
  {from:'ZDGRPEDCLTE',ff:'MANDT',to:'T000',tf:'MANDT',card:'N:1',st:'asu',why:'Asumida: toda tabla dependiente de mandante valida contra T000.'},
  {from:'ZDGRPEDCLTEDTLLE',ff:'NUMEROPEDIDO',to:'ZDGRPEDIDO',tf:'NUMEROPEDIDO',card:'N:1',st:'asu',why:'Asumida: posiciones (SEC) del pedido; un pedido tiene varios estanques a cargar.'},
  {from:'ZDGRPEDCLTEDTLLE',ff:'NUMEROPEDIDO',to:'ZDGRPEDCLTE',tf:'NUMEROPEDIDO',card:'N:1',st:'inf',why:'Inferida: detalle del pedido por cliente (mismo NUMEROPEDIDO y mismo cliente/área).'},
@@ -657,8 +660,7 @@ const RELS=[
  {from:'ZDGR2T001',ff:'MATNR',to:'MARA',tf:'MATNR',card:'N:1',st:'ok',why:'Confirmada por el usuario: ZDGR2T001.MATNR referencia el maestro de materiales MARA.'}
 ];
 const PEND=[
- 'ZDGRPEDCLTE: <b class="mono">PEDIDOSAT</b> (ZEPEDIDOSAT, NUMC 10): ¿a qué tabla apunta? <b class="mono">NUMEROFACTURASAP</b> se asumió factura VBRK. <b class="mono">MONTOFACTURASAP</b> es NUMC 24 (entero para RFC): definir tipo y decimales en HANA.',
- 'ZDGRPEDCLTEDTLLE: valores de <b class="mono">MODALIDAD</b> (ZSATMODPEDIDO) y significado de <b class="mono">KATR2</b>. ZDGRPEDSTKCIADET: ¿qué guarda <b class="mono">SORT2</b>?',
+ 'ZDGRPEDSTKCIADET: ¿qué guarda <b class="mono">SORT2</b>?',
  'Contenido del include <b class="mono">ZDGR2ESTTIEMPOSATE</b> (estructura de tiempos de atención): enviar su captura en SE11 para expandir campos.',
  '<b class="mono">UM</b> usa un elemento propio (CHAR 5) y no coincide con T006-MSEHI (UNIT 3): confirmar si valida contra una tabla Z de unidades.',
  '<b class="mono">IDORGRUC</b> parece apuntar a una tabla de organizaciones: confirmar cuál cuando llegue.',
@@ -678,7 +680,6 @@ const PEND=[
  'Valores de <b class="mono">TIPOUNIDAD</b> (NUMC 1) del cuentalitros Pegasus: enviar dominio o tabla de verificación.',
  'ZDGRPEDIDO no tiene KUNNR; el cliente se obtiene por el folio en ZSATSIMPEDGRA.KUNNR. Confirmar si IDCONTACTO del pedido siempre corresponde a ese cliente.',
  'ZDGRPEDSTOCKCIA: confirmar que la fila 1 (no visible en la captura) es MANDT, y qué proceso la llena.',
- 'ZSATSIMPEDGRAED: valores de <b class="mono">MODALIDAD</b> (ZSATMODPEDIDO) y significado de <b class="mono">KATR2</b> en este proceso; PEDIDOSAT (NUMC 10) apunta a un sistema SAT externo.',
  'Las tablas SAT usan el include de auditoría ZDC0 (UEXNAM, DEXDAT, TEXDAT), distinto de ZGGDCCM y ZDCCM: suma al pendiente de unificar auditoría en HANA.',
  'Contenido de ZDGRTIPOATENCION y ZDGRTIPOPEDIDO (códigos y nombres) para documentar los valores. ZDGRPEDIDO: valores de <b class="mono">CRITERIOENVIOSTG</b>, y a qué maestro apunta <b class="mono">IDUBICGASCOSTG</b> (ubicación Gasco/STG).',
  'ZDGRPEDIDO guarda marcas de sincronización con BO y RoadNet (SINCRO-BO, SINCRO-RN, sesión RN): definir en el anteproyecto qué sistema es dueño de cada dato al replicar a HANA.',
@@ -696,7 +697,7 @@ const PEND=[
  '<b class="mono">DELCOSTPUM</b> (DEC 4,3) admite hasta 9,999: confirmar la unidad de tiempo.'
 ];
 const HANA={CLNT:l=>`NVARCHAR(${l})`,CHAR:l=>`NVARCHAR(${l})`,NUMC:l=>`NVARCHAR(${l})`,CUKY:l=>`NVARCHAR(${l})`,UNIT:l=>`NVARCHAR(${l})`,LANG:()=>'NVARCHAR(1)',DATS:()=>'NVARCHAR(8)',TIMS:()=>'NVARCHAR(6)',INT1:()=>'TINYINT',INT2:()=>'SMALLINT',INT4:()=>'INTEGER',INT8:()=>'BIGINT',DEC:(l,d)=>`DECIMAL(${l},${d||0})`,CURR:(l,d)=>`DECIMAL(${l},${d||0})`,QUAN:(l,d)=>`DECIMAL(${l},${d||0})`,FLTP:()=>'DOUBLE',STRG:()=>'NCLOB',RAW:l=>`VARBINARY(${l})`,STRU:()=>'(include)'};
-const hana=f=>f.inc?(f.exp?'(include expandido)':'(include, se expande)'):(HANA[f.t]||(()=>'?'))(f.l,f.d);
+const hana=f=>f.hx?f.hx:f.inc?(f.exp?'(include expandido)':'(include, se expande)'):(HANA[f.t]||(()=>'?'))(f.l,f.d);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const $=id=>document.getElementById(id);
 const board=$('board'),svg=$('svg'),view=$('view');
