@@ -14,7 +14,7 @@
    COLOUR aluminium ground, black ink, orange #ff4f00 pointer for keys and inferred links
    TYPE IBM Plex Sans 400-700 + IBM Plex Mono for field names and types
    LAYOUT title row with section tabs; canvas full width; detail panel beside on laptop, below on phone; dictionary, relations, DDL bands */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b0c0d);--ink:light-dark(#0d0d0e,#ecedef);--mut:light-dark(#5b5f66,#9aa0a8);--card:light-dark(#fff,#1d1f22);--line:light-dark(#c9ccd1,#33363b);--acc:#ff4f00;--hd:light-dark(#0d0d0e,#2a2d31);--std:light-dark(#f4f5f6,#191b1e);--dot:light-dark(#dfe1e4,#26292d)}
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b0c0d);--ink:light-dark(#0d0d0e,#ecedef);--mut:light-dark(#5b5f66,#9aa0a8);--card:light-dark(#fff,#1d1f22);--line:light-dark(#c9ccd1,#33363b);--acc:#ff4f00;--hana:light-dark(#0f6e6e,#1f9e9e);--hd:light-dark(#0d0d0e,#2a2d31);--std:light-dark(#f4f5f6,#191b1e);--dot:light-dark(#dfe1e4,#26292d)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
@@ -49,6 +49,7 @@ label.ck{display:flex;gap:6px;align-items:center;font-size:14px;min-height:40px}
 .ent.sel{border-color:var(--acc);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 30%,transparent)}
 .ent.std{background:var(--std);border-style:dashed;border-color:var(--mut);width:230px}
 .ent header{background:var(--hd);color:#fff;padding:8px 12px;border-radius:4px 4px 0 0}
+.ent.hana{border-color:var(--hana);border-width:2px}.ent.hana header{background:var(--hana)}
 .ent.std header{background:transparent;color:var(--ink);border-bottom:1px dashed var(--mut)}
 .ent header b{font-family:"IBM Plex Mono",monospace;font-size:14.5px;font-weight:600;display:block;letter-spacing:.01em}
 .ent header small{font-size:13px;opacity:.8}
@@ -72,6 +73,7 @@ label.ck{display:flex;gap:6px;align-items:center;font-size:14px;min-height:40px}
 .legend{display:flex;flex-wrap:wrap;gap:6px 20px;font-size:13px;color:var(--mut);margin-top:10px}
 .legend i{display:inline-block;width:28px;height:0;border-top:2px solid var(--ink);vertical-align:middle;margin-right:6px}
 .legend i.inf{border-top:2px dashed var(--acc)}
+.legend i.hana{border:2px solid var(--hana);background:var(--hana);height:12px;width:18px}
 .legend i.std{border:1.5px dashed var(--mut);height:12px;width:18px}
 .scroll{overflow-x:auto}
 table{border-collapse:collapse;width:100%;font-size:14px}
@@ -116,7 +118,7 @@ footer{font-size:13px;color:var(--mut)}
 <div class="stage">
 <div>
 <div class="view" id="view"><div class="board" id="board"><svg id="svg" aria-hidden="true"></svg></div></div>
-<div class="legend"><span><i></i>Relación asumida o confirmada</span><span><i class="inf"></i>Relación inferida por campo común</span><span><i class="std"></i>Tabla SAP estándar (referencia)</span><span>Arrastrá las tablas; la posición queda guardada en este navegador.</span></div>
+<div class="legend"><span><i></i>Relación asumida o confirmada</span><span><i class="inf"></i>Relación inferida por campo común</span><span><i class="std"></i>Tabla SAP estándar (referencia)</span><span><i class="hana"></i>Tabla nueva, sólo en HANA</span><span>Arrastrá las tablas; la posición queda guardada en este navegador.</span></div>
 </div>
 <aside class="side" id="side" aria-live="polite"></aside>
 </div>
@@ -142,9 +144,9 @@ footer{font-size:13px;color:var(--mut)}
 </section>
 <section class="band" style="padding-top:0">
 <div class="wrap">
-<div class="hdr"><h2>DDL propuesto para SAP HANA</h2><button id="cp">Copiar DDL</button></div>
+<div class="hdr"><h2>DDL propuesto para SAP HANA (esquema SCH_GRANEL)</h2><button id="cp">Copiar DDL</button></div>
 <pre id="ddl"></pre>
-<p class="lead" style="margin-top:12px;font-size:14px">Borrador para las tablas Z; las estándar (KNA1, KNVV, KNVP, TVKO, TVTW, TSPA, VBAK, LIKP, LIPS, MKPF) se replican con su estructura original. Los includes se expanden cuando se conozca su estructura; los tipos siguen el mapeo estándar ABAP → HANA (CHAR → NVARCHAR, INT4 → INTEGER, INT2 → SMALLINT).</p>
+<p class="lead" style="margin-top:12px;font-size:14px">Las tablas SAP existentes (Z y estándar) no se recrean: se exponen en el esquema del proyecto SCH_GRANEL como sinónimos que apuntan al esquema SAP de origen. Sólo las tablas nuevas, que existen únicamente en HANA, llevan CREATE COLUMN TABLE; sus tipos siguen el mapeo ABAP → HANA del diccionario (CHAR → NVARCHAR, INT4 → INTEGER, INT2 → SMALLINT).</p>
 </div>
 </section>
 <footer class="band" style="padding-top:0"><div class="wrap">Fuente: capturas SE11 del sistema origen. Las tablas SAP estándar se muestran con sus claves y campos de enlace (largos estándar ECC).</div></footer>
@@ -668,7 +670,7 @@ function render(){
  });
  TABLES.filter(visible).forEach(t=>{
   const p=P(t),e=document.createElement('div');
-  e.className='ent'+(t.std?' std':'')+(t.id===sel?' sel':'');e.id='e-'+t.id;e.tabIndex=0;
+  e.className='ent'+(t.std?' std':'')+(t.hana?' hana':'')+(t.id===sel?' sel':'');e.id='e-'+t.id;e.tabIndex=0;
   e.style.left=p.x+'px';e.style.top=p.y+'px';
   e.setAttribute('aria-label',`Tabla ${t.id}, ${t.desc}`);
   e.innerHTML=`<header><b>${esc(t.id)}</b><small>${esc(t.desc)}${t.std?' · SAP estándar':''}</small></header>`+
@@ -725,7 +727,7 @@ function detail(){
  const rs=RELS.filter(r=>r.from===t.id||r.to===t.id);
  const sec=SECTIONS.find(s=>s.id===t.sec);
  $('side').innerHTML=`<h3>${esc(t.id)}</h3><p class="d">${esc(t.desc)}</p>
- <dl><dt>Sección</dt><dd>${sec?esc(sec.name)+(t.std?' (SAP estándar)':''):'Referencia SAP estándar'}</dd><dt>Clave</dt><dd class="mono">${t.fields.filter(f=>f.k).map(f=>esc(f.n)).join(' + ')}</dd><dt>Campos</dt><dd>${t.fields.filter(f=>!f.inc).length}${t.fields.some(f=>f.inc)?' + include':''}</dd>${t.src?`<dt>Origen</dt><dd>${esc(t.src)}</dd>`:''}</dl>
+ <dl><dt>Sección</dt><dd>${sec?esc(sec.name)+(t.std?' (SAP estándar)':''):'Referencia SAP estándar'}</dd><dt>Clave</dt><dd class="mono">${t.fields.filter(f=>f.k).map(f=>esc(f.n)).join(' + ')}</dd><dt>Campos</dt><dd>${t.fields.filter(f=>!f.inc).length}${t.fields.some(f=>f.inc)?' + include':''}</dd><dt>En HANA</dt><dd class="mono">${t.hana?'Tabla nueva SCH_GRANEL.'+esc(t.id):'Sinónimo SCH_GRANEL.'+esc(t.id)}</dd>${t.src?`<dt>Origen</dt><dd>${esc(t.src)}</dd>`:''}</dl>
  ${rs.length?'<b style="font-size:14px">Relaciones</b>'+rs.map(r=>`<div class="note"><span class="mono">${esc(r.from)}.${esc(r.ff)} → ${esc(r.to)}.${esc(r.tf)}</span> (${r.card})<br>${esc(r.why)}</div>`).join(''):''}
  ${t.fields.some(f=>f.inc&&!f.exp)?'<div class="note">Incluye una estructura cuyo detalle falta. Se expandirá con su captura.</div>':''}
  ${t.std&&!t.sec?'<p class="d">Tabla estándar mostrada para ilustrar la integridad referencial. No se replica salvo que se defina en el anteproyecto.</p>':''}${t.std&&t.sec?'<p class="d">Tabla estándar de la sección; se muestran las claves y los campos de enlace. En HANA se replica con su estructura estándar (p. ej. vía SLT).</p>':''}`;
@@ -736,11 +738,14 @@ function tables(){
  $('pend').innerHTML=PEND.map(p=>`<li>${p}</li>`).join('');
  $('dict').innerHTML='<thead><tr><th>Tabla</th><th>Campo</th><th>Clave</th><th>Elemento de datos</th><th>Tipo ABAP</th><th>Long.</th><th>Tipo HANA</th><th>Descripción</th></tr></thead><tbody>'+
   dTables().flatMap(t=>t.fields.map(f=>`<tr><td class="m">${esc(t.id)}${t.std?' <span class="pill pend">estándar</span>':''}</td><td class="m">${esc(f.n)}</td><td>${f.k?'Sí':''}</td><td class="m">${esc(f.de||'')}</td><td class="m">${esc(f.t)}</td><td class="n">${f.l}${f.d?','+f.d:''}</td><td class="m">${esc(hana(f))}</td><td>${esc(f.ds)}</td></tr>`)).join('')+'</tbody>';
- $('ddl').textContent=zTables().map(t=>{
+ const SCH='SCH_GRANEL',SRC='<ESQUEMA_SAP>';
+ const syn=TABLES.filter(t=>!t.hana).map(t=>`CREATE SYNONYM "${SCH}"."${t.id}" FOR "${SRC}"."${t.id}";${' '.repeat(Math.max(1,36-2*t.id.length))}-- ${t.desc}`);
+ const nw=TABLES.filter(t=>t.hana).map(t=>{
   const cols=t.fields.map(f=>f.inc?`  -- INCLUDE ${f.de}: ${f.ds}${f.exp?'':' (pendiente de expandir)'}`:`  "${f.n}" ${hana(f)}${f.k?' NOT NULL':''}${f.k?'':/^(INT|DEC|CURR|QUAN|FLTP)/.test(f.t)?' DEFAULT 0':f.t==='TIMS'?" DEFAULT '000000'":f.t==='DATS'?" DEFAULT '00000000'":f.t==='NUMC'?` DEFAULT '${'0'.repeat(f.l)}'`:" DEFAULT ''"},`);
   const pk=t.fields.filter(f=>f.k).map(f=>`"${f.n}"`).join(', ');
-  return `-- ${t.desc}\nCREATE COLUMN TABLE "${t.id}" (\n${cols.join('\n')}\n  PRIMARY KEY (${pk})\n);`;
- }).join('\n\n');
+  return `-- ${t.desc}\nCREATE COLUMN TABLE "${SCH}"."${t.id}" (\n${cols.join('\n')}\n  PRIMARY KEY (${pk})\n);`;
+ });
+ $('ddl').textContent=`-- Esquema del proyecto: ${SCH}\n-- ${SRC}: esquema SAP de origen de las tablas existentes (por confirmar)\n\n-- 1. Tablas SAP existentes: sinónimos en ${SCH} (${syn.length})\n${syn.join('\n')}\n\n-- 2. Tablas nuevas, sólo en HANA (${nw.length})\n${nw.length?nw.join('\n\n'):'-- (pendientes: llegan con las próximas capturas)'}`;
 }
 $('tabs').addEventListener('click',ev=>{const b=ev.target.closest('[data-s]');if(!b)return;cur=b.dataset.s;tabs();render();fit()});
 $('showStd').addEventListener('change',render);
